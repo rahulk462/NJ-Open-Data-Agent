@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Essex County Data Agent</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+  :root { --bg:#f7f7f5; --card:#fff; --ink:#1d1d1b; --muted:#6b6b66; --line:#e3e2dc; --accent:#1f5fa8; --ok:#2e7d32; --warn:#a15c00; --bad:#b3261e; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#161616; --card:#202020; --ink:#ececea; --muted:#a3a39e; --line:#333; --accent:#7fb0ef; --ok:#7cc483; --warn:#e3a24f; --bad:#f08b84; } }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, Segoe UI, sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width:1100px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  .sub { color:var(--muted); margin:0 0 18px; }
+  form { display:flex; gap:8px; flex-wrap:wrap; }
+  input[type=text] { flex:1 1 420px; padding:12px 14px; font-size:16px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink); }
+  select, button { padding:12px 14px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); font-size:15px; }
+  button { background:var(--accent); color:#fff; border:none; cursor:pointer; }
+  .examples { margin:10px 0 18px; display:flex; flex-wrap:wrap; gap:6px; }
+  .examples button { background:transparent; color:var(--accent); border:1px solid var(--line); padding:5px 10px; font-size:13px; }
+  .grid { display:grid; grid-template-columns: 1fr 1fr; gap:16px; }
+  @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; }
+  #map { height:440px; border-radius:10px; border:1px solid var(--line); }
+  .answer { font-size:17px; white-space:pre-wrap; }
+  .pill { display:inline-block; font-size:12px; padding:2px 8px; border-radius:99px; border:1px solid var(--line); color:var(--muted); margin-right:6px; }
+  .pill.answer { color:var(--ok); border-color:var(--ok); } .pill.clarify { color:var(--warn); border-color:var(--warn); }
+  .pill.refuse, .pill.error { color:var(--bad); border-color:var(--bad); }
+  h3 { font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:16px 0 4px; }
+  ol, ul { margin:4px 0; padding-left:20px; }
+  code { font-size:12px; word-break:break-all; color:var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Essex County Data Agent</h1>
+  <p class="sub">Ask a plain-English question about Essex County, NJ. Answers come from Census, ACS and NJ Transit data, with sources, steps and margins of error.</p>
+  <form id="f">
+    <input id="q" type="text" placeholder="How many seniors live within half a mile of South Orange station?" autocomplete="off">
+    <select id="backend"></select>
+    <button type="submit">Ask</button>
+  </form>
+  <div class="examples" id="ex"></div>
+  <div class="grid">
+    <div class="card" id="out"><p class="sub">Answers appear here.</p></div>
+    <div id="map"></div>
+  </div>
+</main>
+<script>
+const EX = ["How many seniors live within half a mile of South Orange station?", "Which three towns grew fastest between 2010 and 2020?",
+  "What is the poverty rate in Newark?", "Compare median household income in Montclair and West Orange",
+  "What share of Bloomfield residents live within a quarter mile of a bus stop?", "How many people live near the train station?",
+  "How many census tracts have a poverty rate above 30%?", "What is the crime rate in Irvington?", "What is the population of Orange?"];
+const ex = document.getElementById('ex');
+EX.forEach(t => { const b = document.createElement('button'); b.type='button'; b.textContent=t; b.onclick=()=>{q.value=t; ask();}; ex.appendChild(b); });
+const map = L.map('map').setView([40.79, -74.24], 11);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 18, attribution: '&copy; OpenStreetMap'}).addTo(map);
+let bounds = null, layer = L.layerGroup().addTo(map);
+fetch('/api/boundaries').then(r=>r.json()).then(gj => {
+  bounds = L.geoJSON(gj, {style: {color:'#1f5fa8', weight:1, fillOpacity:0.04}, onEachFeature:(f,l)=>l.bindTooltip(f.properties.municipality)}).addTo(map);
+});
+fetch('/api/config').then(r=>r.json()).then(c => { c.backends.forEach(b => { const o=document.createElement('option'); o.value=b; o.textContent= b==='rules' ? 'No-LLM rules' : b; if (b===c.default) o.selected=true; backend.appendChild(o); }); });
+const esc = s => String(s ?? '').replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function draw(m) {
+  layer.clearLayers();
+  if (!m) return;
+  if (bounds && m.munis && m.munis.length) {
+    bounds.eachLayer(l => { if (m.munis.includes(l.feature.properties.municipality)) { L.geoJSON(l.feature, {style:{color:'#d0611e', weight:2, fillOpacity:0.15}}).addTo(layer); } });
+  }
+  if (m.points) m.points.forEach(p => L.circleMarker([p.lat, p.lon], {radius: p.mode==='bus'?2:5, color: p.mode==='bus'?'#555':'#d0611e', weight:1}).bindTooltip(p.stop_name).addTo(layer));
+  if (m.center) {
+    L.circle(m.center, {radius: m.radius_mi*1609.344, color:'#d0611e', fillOpacity:0.12}).addTo(layer);
+    L.marker(m.center).bindTooltip(m.label || '').addTo(layer);
+    map.fitBounds(L.circle(m.center, {radius: m.radius_mi*1609.344}).addTo(layer).getBounds(), {maxZoom: 15});
+  } else if (layer.getLayers().length && m.munis && m.munis.length) {
+    map.fitBounds(L.featureGroup(layer.getLayers()).getBounds(), {maxZoom: 14});
+  }
+}
+async function ask(e) {
+  if (e) e.preventDefault();
+  const text = q.value.trim(); if (!text) return;
+  out.innerHTML = '<p class="sub">Working…</p>';
+  const r = await fetch('/api/ask?q=' + encodeURIComponent(text) + '&backend=' + encodeURIComponent(backend.value));
+  const a = await r.json();
+  let h = `<span class="pill ${a.action}">${a.action}</span><span class="pill">${esc(a.category)}</span><span class="pill">${esc(a.backend)}</span>`;
+  h += `<p class="answer">${esc(a.text)}</p>`;
+  if (a.uncertainty) h += `<h3>Uncertainty</h3><p>${esc(a.uncertainty)}</p>`;
+  if (a.steps && a.steps.length) h += `<h3>Steps</h3><ol>${a.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`;
+  if (a.dataset_names && a.dataset_names.length) h += `<h3>Datasets used</h3><ul>${a.dataset_names.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`;
+  if (a.retrieved_names && a.retrieved_names.length) h += `<h3>Catalog search found</h3><ul>${a.retrieved_names.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`;
+  if (a.tool) h += `<h3>Tool call</h3><code>${esc(a.tool)}(${esc(JSON.stringify(a.args))})</code>`;
+  h += `<p class="sub" style="margin-top:12px">${a.seconds}s</p>`;
+  out.innerHTML = h;
+  draw(a.map);
+}
+document.getElementById('f').onsubmit = ask;
+</script>
+</body>
+</html>

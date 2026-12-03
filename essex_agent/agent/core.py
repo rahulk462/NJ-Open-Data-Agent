@@ -183,6 +183,8 @@ class Agent:
         try:
             plan = self.plan(q, cat, retrieved)
         except Exception as e:  # malformed LLM output counts as a failure
+            if type(e).__name__ == "QuotaExhausted":
+                raise
             return Answer(q, "error", cat or "lookup", f"The planner failed: {e}", error=str(e),
                           retrieved=[r["id"] for r in retrieved or []], seconds=time.time() - t0,
                           llm_calls=getattr(self.llm, "calls", 0) - calls0)
@@ -197,8 +199,9 @@ class Agent:
                 ans2 = self.execute(q, fix, cat, retrieved)
                 ans2.steps = [f"First tool call failed ({ans.error[:120]}); the planner repaired it"] + ans2.steps
                 ans = ans2
-            except Exception:
-                pass
+            except Exception as e:
+                if type(e).__name__ == "QuotaExhausted":
+                    raise
         ans.seconds = round(time.time() - t0, 2)
         ans.llm_calls = getattr(self.llm, "calls", 0) - calls0
         return ans

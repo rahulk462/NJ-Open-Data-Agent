@@ -24,6 +24,10 @@ class LLMError(RuntimeError):
     pass
 
 
+class QuotaExhausted(LLMError):
+    """Daily free-tier quota used up: stop the run (it resumes tomorrow) instead of recording errors."""
+
+
 def _extract_json(text: str) -> dict:
     text = text.strip()
     text = re.sub(r"^```(?:json)?|```$", "", text, flags=re.M).strip()
@@ -40,7 +44,7 @@ class LocalLlama:
     """llama.cpp on CPU. The static system prompt is a shared prefix, so llama.cpp
     reuses its KV cache between calls and only the question part is re-evaluated."""
 
-    def __init__(self, name: str, n_ctx: int = 6144, n_threads: int | None = None):
+    def __init__(self, name: str, n_ctx: int = 4096, n_threads: int | None = None):
         from llama_cpp import Llama
         repo, fname = LOCAL_MODELS[name]
         path = MODELS_DIR / fname
@@ -52,7 +56,7 @@ class LocalLlama:
         # Keep KV states of earlier prompts so the long static system prompts of the
         # classifier and the planner are both reused (prefix match), not re-evaluated.
         from llama_cpp import LlamaRAMCache
-        self.llm.set_cache(LlamaRAMCache(capacity_bytes=3 << 30))
+        self.llm.set_cache(LlamaRAMCache(capacity_bytes=1 << 30))
         self.calls = 0
 
     def complete_json(self, system: str, user: str, schema: dict | None = None, max_tokens: int = 300) -> dict:
@@ -84,11 +88,29 @@ class Gemini:
         self.key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
         if not self.key:
             raise LLMError("GEMINI_API_KEY is not set")
-        self.model = model or os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+        self.model = model or os.environ.get("GEMINI_MODEL") or self.pick_model()
         self.name = self.model
         self.min_interval = 60.0 / float(rpm or os.environ.get("GEMINI_RPM", 8))
         self._last = 0.0
         self.calls = 0
+
+    def pick_model(self) -> str:
+        """Newest stable 'gemini-X-flash' model this key can call (model names change often)."""
+        import requests
+        r = requests.get("https://generativelanguage.googleapis.com/v1beta/models", params={"key": self.key,
+                         "pageSize": 1000}, timeout=60)
+        r.raise_for_status()
+        best = None
+        for m in r.json().get("models", []):
+            name = m["name"].split("/")[-1]
+            if "generateContent" not in m.get("supportedGenerationMethods", []):
+                continue
+            mm = re.fullmatch(r"gemini-(\d+(?:\.\d+)?)-flash", name)
+            if mm and (best is None or float(mm.group(1)) > best[0]):
+                best = (float(mm.group(1)), name)
+        if best is None:
+            raise LLMError("no gemini-*-flash model available to this key; set GEMINI_MODEL")
+        return best[1]
 
     def complete_json(self, system: str, user: str, schema: dict | None = None, max_tokens: int = 400) -> dict:
         import requests
@@ -122,6 +144,8 @@ class Gemini:
                 err = f"HTTP {r.status_code}: {r.text[:300]}"
                 if r.status_code not in (429, 500, 502, 503, 504):
                     raise LLMError(err)
+                if r.status_code == 429 and re.search(r"PerDay|per day|daily", r.text, flags=re.I):
+                    raise QuotaExhausted(err)
                 m = re.search(r'"retryDelay":\s*"(\d+)s"', r.text)
                 if m:
                     delay = max(delay, float(m.group(1)) + 1)
