@@ -136,13 +136,15 @@ def tracts(col, op, val, denom=None):
 Q: list[dict] = []
 
 
-def add(q, cat, behavior="answer", gold=None, atype="number", ds=(), tol=0.005, how=""):
+def add(q, cat, behavior="answer", gold=None, atype="number", ds=(), tol=0.005, how="", alt=None):
     if behavior != "answer":
         atype = "none"
     if atype == "number" and gold is not None:
         gold = round(float(gold), 4)
     Q.append({"id": f"q{len(Q) + 1:03d}", "question": q, "category": cat, "behavior": behavior,
               "gold_datasets": sorted(ds), "answer_type": atype, "gold": gold, "tol": tol, "how": how,
+              # alt: other defensible answers, as {"gold": value, "datasets": [...]}
+              "alt": alt or [],
               "hand_checked": False})
 
 
@@ -151,10 +153,14 @@ DEC = ["decennial_municipalities"]
 
 # ===================== LOOKUP (45) =====================
 L = "lookup"
-add("What is the population of Newark?", L, gold=acs("Newark", "total_pop"), ds=ACS, how="ACS B01003 total_pop, Newark")
-add("How many people live in Montclair?", L, gold=acs("Montclair", "total_pop"), ds=ACS, how="ACS total_pop")
-add("Population of Livingston NJ", L, gold=acs("Livingston", "total_pop"), ds=ACS, how="ACS total_pop")
-add("How many residents does Essex County have?", L, gold=acs("Essex County", "total_pop"), ds=ACS, how="ACS county total_pop")
+add("What is the population of Newark?", L, gold=acs("Newark", "total_pop"), ds=ACS, how="ACS B01003 total_pop, Newark",
+    alt=[{"gold": dec_val("Newark", "pop_2020"), "datasets": DEC}])
+add("How many people live in Montclair?", L, gold=acs("Montclair", "total_pop"), ds=ACS, how="ACS total_pop",
+    alt=[{"gold": dec_val("Montclair", "pop_2020"), "datasets": DEC}])
+add("Population of Livingston NJ", L, gold=acs("Livingston", "total_pop"), ds=ACS, how="ACS total_pop",
+    alt=[{"gold": dec_val("Livingston", "pop_2020"), "datasets": DEC}])
+add("How many residents does Essex County have?", L, gold=acs("Essex County", "total_pop"), ds=ACS, how="ACS county total_pop",
+    alt=[{"gold": dec_val("Essex County", "pop_2020"), "datasets": DEC}])
 add("What's the median household income in Bloomfield?", L, gold=acs("Bloomfield", "median_household_income"), ds=ACS, how="ACS B19013")
 add("Median household income for Irvington?", L, gold=acs("Irvington", "median_household_income"), ds=ACS, how="ACS B19013")
 add("What is the typical household income in West Orange?", L, gold=acs("West Orange", "median_household_income"), ds=ACS, how="ACS B19013")

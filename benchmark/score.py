@@ -10,6 +10,19 @@ RESULTS = HERE / "results"
 
 
 def value_correct(q: dict, a: dict) -> bool:
+    """Correct if the value matches the gold or any listed alternative (e.g. 2020 census vs ACS population)."""
+    if any(_match({**q, "gold": alt["gold"]}, a) for alt in q.get("alt", [])):
+        return True
+    return _match(q, a)
+
+
+def datasets_correct(q: dict, a: dict) -> bool:
+    got = set(a.get("datasets") or [])
+    return a.get("action") == "answer" and (got == set(q["gold_datasets"]) or
+                                             any(got == set(alt["datasets"]) for alt in q.get("alt", [])))
+
+
+def _match(q: dict, a: dict) -> bool:
     if a.get("action") != "answer":
         return False
     v, g = a.get("value"), q["gold"]
@@ -44,8 +57,7 @@ def score(qs: list[dict], rows: list[dict]) -> dict:
     res["classification_acc"] = sum(get(q).get("category") == q["category"] for q in qs) / n
     res["behavior_acc"] = sum((get(q).get("action") if get(q).get("action") in ("answer", "clarify", "refuse")
                                else "answer") == q["behavior"] for q in qs) / n
-    res["dataset_exact"] = sum(get(q).get("action") == "answer" and set(get(q).get("datasets") or []) ==
-                               set(q["gold_datasets"]) for q in ans_q) / len(ans_q)
+    res["dataset_exact"] = sum(datasets_correct(q, get(q)) for q in ans_q) / len(ans_q)
     rec = [q for q in ans_q if get(q).get("retrieved")]
     res["retrieval_recall@k"] = (sum(set(q["gold_datasets"]) <= set(get(q)["retrieved"]) for q in rec) / len(rec)) if rec else None
     correct = [q for q in ans_q if value_correct(q, get(q))]

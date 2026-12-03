@@ -63,12 +63,32 @@ def run_config(spec: str, questions: list[dict], limit: int | None = None, backe
     if cfg.backend != "rules":
         backends[cfg.backend] = agent.llm
     print(f"[{spec}] running {len(todo)} questions", flush=True)
+    cats: dict[str, str] = {}
+    csec: dict[str, float] = {}
+    if cfg.classify and cfg.backend != "rules":
+        # Pass 1: classify everything, so the classifier prompt prefix stays cached.
+        tc = time.time()
+        for q in todo:
+            try:
+                t1 = time.time()
+                cats[q["id"]] = agent.classify(q["question"])
+                csec[q["id"]] = time.time() - t1
+            except Exception as e:
+                if type(e).__name__ == "QuotaExhausted":
+                    raise
+        print(f"[{spec}] classified {len(cats)} in {time.time() - tc:.0f}s", flush=True)
     t0 = time.time()
     with out.open("a") as fh:
         for i, q in enumerate(todo, 1):
             try:
-                a = agent.ask(q["question"]).to_dict()
-            except Exception as e:  # never let one question kill the run
+                a = agent.ask(q["question"], category=cats.get(q["id"])).to_dict()
+                if q["id"] in cats:  # count the classification call made in pass 1
+                    a["llm_calls"] = a.get("llm_calls", 0) + 1
+                    a["seconds"] = round(a.get("seconds", 0) + csec.get(q["id"], 0), 2)
+            except Exception as e:
+                if type(e).__name__ == "QuotaExhausted":
+                    print(f"[{spec}] daily quota exhausted after {i - 1} questions; rerun later to resume", flush=True)
+                    raise  # never let one question kill the run
                 a = {"question": q["question"], "action": "error", "category": "", "text": str(e), "error":
                      traceback.format_exc()[-500:], "value": None, "datasets": [], "retrieved": []}
             a.pop("map", None)

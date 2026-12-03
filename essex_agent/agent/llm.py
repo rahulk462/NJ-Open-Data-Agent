@@ -41,8 +41,10 @@ def _extract_json(text: str) -> dict:
 
 
 class LocalLlama:
-    """llama.cpp on CPU. The static system prompt is a shared prefix, so llama.cpp
-    reuses its KV cache between calls and only the question part is re-evaluated."""
+    """llama.cpp on CPU. llama.cpp reuses the KV cache for the prompt prefix shared with the
+    previous call, so the benchmark runs all classification calls first and then all planning
+    calls: the long static system prompt is then evaluated once per pass, not once per call.
+    (llama-cpp-python's LlamaRAMCache would avoid the two passes but uses several GB of RAM.)"""
 
     def __init__(self, name: str, n_ctx: int = 4096, n_threads: int | None = None):
         from llama_cpp import Llama
@@ -53,10 +55,6 @@ class LocalLlama:
         self.name = name
         self.llm = Llama(model_path=str(path), n_ctx=n_ctx, n_threads=n_threads or os.cpu_count(),
                          verbose=False, seed=0)
-        # Keep KV states of earlier prompts so the long static system prompts of the
-        # classifier and the planner are both reused (prefix match), not re-evaluated.
-        from llama_cpp import LlamaRAMCache
-        self.llm.set_cache(LlamaRAMCache(capacity_bytes=1 << 30))
         self.calls = 0
 
     def complete_json(self, system: str, user: str, schema: dict | None = None, max_tokens: int = 300) -> dict:
