@@ -1,4 +1,4 @@
-# Essex County Open Data Agent: build plan (work in progress)
+# Essex County Open Data Agent: build plan
 
 Scope: Essex County, NJ only. Goal for this first PR: a working demo plus a benchmark result.
 
@@ -30,12 +30,13 @@ benchmark/
 * Census Gazetteer 2020: land area, internal points
 * NJ Transit GTFS bus (mdb-508) and rail (mdb-509) via files.mobilitydatabase.org
 
-The cloud container in the first session could not reach any of these hosts, so no data is
-committed yet. Rule from the planning thread: do not stand in mocked data for real results.
+Status (2026-12-03): all sources fetched and committed in data/processed. The Census API now requires a
+key, so fetch.py falls back to the ACS table-based summary files on www2.census.gov and TIGERweb POP100
+counts, which need none. Rule from the planning thread: do not stand in mocked data for real results.
 Unit tests may use tiny synthetic fixtures under tests/fixtures, clearly labelled.
 
 ## LLM backends
 
-Rahul has no Anthropic key. He is getting a Gemini key (env GEMINI_API_KEY, free tier: batch and
-retry with backoff). Claude (claude-opus-5-5 default, claude-sonnet-5-5, claude-haiku-5-5) stays supported via
+Rahul has no Anthropic key. Gemini (env GEMINI_API_KEY, free tier) is supported with call spacing and
+429 retries; free local models (Qwen 2.5 1.5B/3B via llama.cpp) run with no key. Claude (claude-opus-5-5 default, claude-sonnet-5-5, claude-haiku-5-5) stays supported via
 ANTHROPIC_API_KEY. The rule-based agent is the no-LLM baseline and runs with no key.

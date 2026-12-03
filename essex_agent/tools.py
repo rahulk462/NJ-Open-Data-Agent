@@ -97,6 +97,9 @@ _DEC_COL = {"pop_2010": "pop_2010", "pop_2020": "pop_2020", "housing_units_2020"
 
 GROUPS = {"all": ("pop", "people"), "seniors": ("pop_65_plus_est", "residents aged 65+"),
           "children": ("pop_under_18_est", "residents under 18")}
+DENOM_LABEL = {"total_pop": "all residents", "poverty_universe": "people whose poverty status is known",
+               "households": "all households", "workers_16_plus": "workers aged 16+", "pop_25_plus": "adults aged 25+",
+               "civilian_labor_force": "the civilian labor force", "occupied_units": "occupied homes"}
 MODES = {"any": None, "bus": ["bus"], "rail": ["rail"], "light_rail": ["light rail"],
          "train": ["rail", "light rail"]}
 
@@ -189,11 +192,14 @@ def acs_lookup(place: str, measure: str, stat: str = "count") -> ToolResult:
         unc = f"Population margin of error ±{_fmt(row.get(m.column + '_moe') or 0)}; land area from the 2020 Gazetteer."
     else:
         unit = "%" if kind == "pct" else ""
-        text = f"The {label} in {name} is {_fmt(val, kind)}" + (
-            f" (±{_fmt(moe, kind)} at 90% confidence)." if moe is not None else ".")
+        ci = f" (±{_fmt(moe, kind)} at 90% confidence)." if moe is not None else "."
+        if kind == "count" and stat == "count" and measure not in ("population",):
+            text = f"{name} has {_fmt(val, kind)} {label}" + ci
+        else:
+            text = f"The {label} in {name} is {_fmt(val, kind)}" + ci
         if kind == "count" and stat == "count" and m.denominator:
             p, pm, _ = acs_value(row, m, "percent", muni)
-            text += f" That is {p:.1f}% (±{pm:.1f}) of the relevant total."
+            text += f" That is {p:.1f}% (±{pm:.1f} points) of {DENOM_LABEL.get(m.denominator, m.denominator)}."
         unc = (f"ACS margin of error ±{_fmt(moe, kind)} (90% confidence), so the true value is likely between "
                f"{_fmt(val - moe, kind)} and {_fmt(val + moe, kind)}." if moe is not None else
                "No margin of error: this ACS figure is controlled to official population estimates.")
