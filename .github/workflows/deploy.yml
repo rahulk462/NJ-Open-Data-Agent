@@ -71,11 +71,14 @@ jobs:
         run: python site/build.py --relay-url "${{ steps.relay.outputs.url || vars.RELAY_URL }}" --out _site
 
       - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
         with:
           path: _site
 
   deploy:
     needs: build
+    # GitHub only lets main publish to Pages; a manual run on another branch just redeploys the relay.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
