@@ -1,0 +1,234 @@
+"""The agent: classify -> retrieve datasets -> plan a tool call -> run it -> answer with receipts."""
+from __future__ import annotations
+
+import json
+import time
+from dataclasses import dataclass, field
+
+from essex_agent import catalog
+from essex_agent.agent import rules
+from essex_agent.config import MUNICIPALITY_ALIASES
+from essex_agent.tools import DECENNIAL_MEASURES, MEASURES, TOOL_CATEGORY, ToolError, run_tool
+
+CATEGORY_HELP = """Categories:
+- lookup: one number for one Essex County town or the county (population, income, poverty, census counts, growth of one town).
+- spatial: anything about distance or location: people within a distance of a station or point, number of bus stops or stations in a town, share of residents near transit.
+- comparison: compares or ranks towns or tracts (which town is highest/lowest, compare A and B, how many census tracts meet a condition).
+- needs_clarification: answerable in principle but too vague: an unnamed station ("the train station"), no distance for a "near" question, ambiguous "Orange", "near me", no place given.
+- out_of_scope: outside Essex County, data that is not loaded (crime, schools, taxes, budgets, health, ridership, live transit, weather, elections), predictions of the future, or opinions."""
+
+TOOL_SPECS = f"""Tools (pick exactly one):
+1. acs_lookup(place, measure, stat): one ACS 2020-2024 estimate with margin of error. place = a town or "Essex County". stat = "count" or "percent" (percent = share of the relevant total, e.g. poverty rate, % seniors).
+2. decennial_lookup(place, measure): 2010/2020 census counts. measure in {list(DECENNIAL_MEASURES)}. Use for growth/change 2010-2020 (pct_change, pop_change) and census counts.
+3. rank_municipalities(measure, source, stat, order, n): rank the 22 towns. source "acs" or "decennial"; order "highest" or "lowest"; n = how many to return.
+4. compare_places(places, measure, source, stat): compare a list of 2+ towns (or "Essex County") on one measure; tests if the difference is significant.
+5. population_near(location, radius_mi, group): people living within radius_mi miles of a station name, a town center (town name), or lat/lon. group = "all", "seniors" (65+) or "children" (under 18).
+6. transit_stops(place, mode): count stops in a town or "Essex County". mode = "bus", "rail" (NJ Transit train stations), "light_rail" (Newark Light Rail), "train" (rail + light rail) or "any".
+7. transit_coverage(place, mode, radius_mi, group): % of a town's residents within radius_mi of any stop of that mode.
+8. dataframe_query(dataset, filters, agg, column): filter a table and aggregate. dataset "acs_tracts" (211 census tracts) or "acs_municipalities". filters = list of {{"column","op","value"}} with op in < <= > >= == !=. Percent columns are named pct_<measure> (e.g. pct_poverty, pct_seniors, pct_no_vehicle_households); counts use raw names (total_pop, median_household_income). agg "count" counts rows.
+
+ACS measures: {", ".join(MEASURES)}.
+Distances: "half a mile" = 0.5, "quarter mile" = 0.25, 1000 feet = 0.1894, a 10-minute walk = 0.5.
+Essex County towns: {", ".join(MUNICIPALITY_ALIASES)}. ("Short Hills" is in Millburn; "Upper Montclair" is in Montclair; "Orange" alone is ambiguous.)"""
+
+PLANNER_RULES = """You are the planner of an assistant that answers questions about Essex County, New Jersey using public data.
+Decide ONE action:
+- "answer": call exactly one tool with arguments.
+- "clarify": the question is too vague to compute (no station named, no distance for a near/within question, ambiguous "Orange", no place given). Put a short clarifying question in "message".
+- "refuse": outside Essex County, needs data that is not loaded (crime, schools, taxes, budgets, health, ridership, live transit, weather, elections), asks to predict the future, or asks for an opinion. Explain briefly in "message".
+Never invent numbers. Only use the tools.
+
+""" + TOOL_SPECS + """
+
+Examples:
+Q: What share of Newark residents are 65 or older?
+{"action":"answer","tool":"acs_lookup","args":{"place":"Newark","measure":"seniors","stat":"percent"},"message":""}
+Q: Which three Essex towns grew fastest between 2010 and 2020?
+{"action":"answer","tool":"rank_municipalities","args":{"measure":"pct_change","source":"decennial","order":"highest","n":3},"message":""}
+Q: How many people live within a quarter mile of the Bay Street station?
+{"action":"answer","tool":"population_near","args":{"location":"Bay Street","radius_mi":0.25,"group":"all"},"message":""}
+Q: How many seniors live near the train station?
+{"action":"clarify","tool":"","args":{},"message":"Which station, and how far: a quarter mile, half a mile or one mile?"}
+Q: What is the violent crime rate in Irvington?
+{"action":"refuse","tool":"","args":{},"message":"Crime data is not loaded, so I can't answer that."}
+Q: How many census tracts in Essex County have more than 20% of households without a car?
+{"action":"answer","tool":"dataframe_query","args":{"dataset":"acs_tracts","filters":[{"column":"pct_no_vehicle_households","op":">","value":20}],"agg":"count"},"message":""}
+
+Reply with one JSON object: {"action": ..., "tool": ..., "args": {...}, "message": ...}."""
+
+CLASSIFIER_SYSTEM = """You classify questions for an assistant that answers questions about Essex County, New Jersey from public data (census, American Community Survey, NJ Transit stops).
+""" + CATEGORY_HELP + """
+
+Examples:
+Q: What is the median household income in Bloomfield? -> lookup
+Q: How many people live within half a mile of Newark Broad Street station? -> spatial
+Q: How many bus stops are in Nutley? -> spatial
+Q: Which town has the highest poverty rate? -> comparison
+Q: Is Verona older than Cedar Grove? -> comparison
+Q: How many people live near the station? -> needs_clarification
+Q: What is the population of Orange? -> needs_clarification
+Q: What is the population of Hoboken? -> out_of_scope
+Q: Which Essex town has the best schools? -> out_of_scope
+
+Reply with JSON: {"category": "<one of lookup, spatial, comparison, needs_clarification, out_of_scope>"}"""
+
+CLASSIFY_SCHEMA = {"type": "object", "properties": {"category": {"type": "string", "enum": rules.CATEGORIES}},
+                   "required": ["category"]}
+
+_ARG_PROPS = {
+    "place": {"type": "string"}, "places": {"type": "array", "items": {"type": "string"}},
+    "measure": {"type": "string", "enum": list(MEASURES) + list(DECENNIAL_MEASURES)},
+    "stat": {"type": "string", "enum": ["count", "percent"]},
+    "source": {"type": "string", "enum": ["acs", "decennial"]},
+    "order": {"type": "string", "enum": ["highest", "lowest"]}, "n": {"type": "integer"},
+    "location": {"type": "string"}, "radius_mi": {"type": "number"}, "lat": {"type": "number"}, "lon": {"type": "number"},
+    "group": {"type": "string", "enum": ["all", "seniors", "children"]},
+    "mode": {"type": "string", "enum": ["any", "bus", "rail", "light_rail", "train"]},
+    "dataset": {"type": "string", "enum": ["acs_tracts", "acs_municipalities", "decennial_municipalities"]},
+    "filters": {"type": "array", "items": {"type": "object", "properties": {
+        "column": {"type": "string"}, "op": {"type": "string", "enum": ["<", "<=", ">", ">=", "==", "!="]},
+        "value": {"type": "number"}}, "required": ["column", "op", "value"]}},
+    "agg": {"type": "string", "enum": ["count", "sum", "mean", "median", "min", "max"]}, "column": {"type": "string"},
+}
+PLAN_SCHEMA = {"type": "object", "properties": {
+    "action": {"type": "string", "enum": ["answer", "clarify", "refuse"]},
+    "tool": {"type": "string", "enum": [""] + list(TOOL_CATEGORY)},
+    "args": {"type": "object", "properties": _ARG_PROPS},
+    "message": {"type": "string"}}, "required": ["action", "tool", "args", "message"]}
+
+
+@dataclass
+class AgentConfig:
+    backend: str = "rules"      # rules | qwen2.5-1.5b | qwen2.5-3b | gemini | claude
+    classify: bool = True       # separate classification step before planning
+    retrieval: bool = True      # retrieve catalog entries and show them to the planner
+    k: int = 4
+    retriever: str = "dense"
+
+    @property
+    def name(self) -> str:
+        if self.backend == "rules":
+            return "rules"
+        return f"{self.backend}|cls={'on' if self.classify else 'off'}|ret={'on' if self.retrieval else 'off'}"
+
+
+@dataclass
+class Answer:
+    question: str
+    action: str                      # answer | clarify | refuse
+    category: str
+    text: str
+    value: object = None
+    datasets: list[str] = field(default_factory=list)
+    retrieved: list[str] = field(default_factory=list)
+    steps: list[str] = field(default_factory=list)
+    uncertainty: str = ""
+    tool: str | None = None
+    args: dict = field(default_factory=dict)
+    map: dict | None = None
+    table: list = field(default_factory=list)
+    error: str = ""
+    seconds: float = 0.0
+    llm_calls: int = 0
+
+    def to_dict(self) -> dict:
+        return dict(self.__dict__)
+
+
+class Agent:
+    def __init__(self, config: AgentConfig | None = None, backend=None):
+        self.config = config or AgentConfig()
+        self.llm = backend
+        if self.llm is None and self.config.backend != "rules":
+            from essex_agent.agent.llm import make_backend
+            self.llm = make_backend(self.config.backend)
+
+    # -- steps -------------------------------------------------------------
+    def classify(self, q: str) -> str:
+        if self.config.backend == "rules":
+            return rules.classify(q)
+        out = self.llm.complete_json(CLASSIFIER_SYSTEM, f"Q: {q}", CLASSIFY_SCHEMA, max_tokens=20)
+        c = str(out.get("category", "")).strip()
+        return c if c in rules.CATEGORIES else "lookup"
+
+    def retrieve(self, q: str) -> list[dict]:
+        return [e for e, _ in catalog.retrieve(q, k=self.config.k, kind=self.config.retriever)]
+
+    def plan(self, q: str, category: str | None, retrieved: list[dict] | None) -> dict:
+        if self.config.backend == "rules":
+            return rules.plan_rules(q)
+        parts = []
+        if retrieved is not None:
+            parts.append("Datasets found in the catalog for this question:\n" + catalog.describe(retrieved))
+        if category:
+            hint = {"out_of_scope": "Classifier says: out_of_scope, so the action should be refuse.",
+                    "needs_clarification": "Classifier says: needs_clarification, so the action should be clarify.",
+                    "lookup": "Classifier says: lookup (use acs_lookup or decennial_lookup).",
+                    "spatial": "Classifier says: spatial (use population_near, transit_stops or transit_coverage).",
+                    "comparison": "Classifier says: comparison (use rank_municipalities, compare_places or dataframe_query)."}
+            parts.append(hint[category])
+        parts.append(f"Q: {q}")
+        out = self.llm.complete_json(PLANNER_RULES, "\n\n".join(parts), PLAN_SCHEMA, max_tokens=250)
+        out.setdefault("args", {})
+        return out
+
+    # -- main --------------------------------------------------------------
+    def ask(self, q: str, category: str | None = None) -> Answer:
+        t0 = time.time()
+        calls0 = getattr(self.llm, "calls", 0)
+        cat = None
+        if self.config.classify and self.config.backend != "rules":
+            cat = category or self.classify(q)
+        retrieved = self.retrieve(q) if self.config.retrieval else None
+        try:
+            plan = self.plan(q, cat, retrieved)
+        except Exception as e:  # malformed LLM output counts as a failure
+            return Answer(q, "error", cat or "lookup", f"The planner failed: {e}", error=str(e),
+                          retrieved=[r["id"] for r in retrieved or []], seconds=time.time() - t0,
+                          llm_calls=getattr(self.llm, "calls", 0) - calls0)
+        ans = self.execute(q, plan, cat, retrieved)
+        ans.seconds = round(time.time() - t0, 2)
+        ans.llm_calls = getattr(self.llm, "calls", 0) - calls0
+        return ans
+
+    def execute(self, q: str, plan: dict, cat: str | None, retrieved: list[dict] | None) -> Answer:
+        action = plan.get("action", "answer")
+        tool = plan.get("tool") or None
+        args = plan.get("args") or {}
+        rids = [r["id"] for r in retrieved or []]
+        if plan.get("category") and self.config.backend == "rules":
+            cat = plan["category"]
+        if action == "clarify":
+            return Answer(q, "clarify", cat or "needs_clarification",
+                          plan.get("message") or "Could you be more specific?", retrieved=rids)
+        if action == "refuse":
+            return Answer(q, "refuse", cat or "out_of_scope",
+                          plan.get("message") or "I can't answer that with the data I have.", retrieved=rids)
+        if tool not in TOOL_CATEGORY:
+            return Answer(q, "error", cat or "lookup", f"No valid tool chosen ({tool!r}).", error="bad tool",
+                          retrieved=rids, args=args)
+        try:
+            res = run_tool(tool, args)
+        except ToolError as e:
+            msg = str(e)
+            if "not in Essex" in msg or "outside Essex" in msg:
+                return Answer(q, "refuse", cat or "out_of_scope", msg, tool=tool, args=args, retrieved=rids)
+            if "ambiguous" in msg or msg.startswith("Which station"):
+                return Answer(q, "clarify", cat or "needs_clarification", msg, tool=tool, args=args, retrieved=rids)
+            return Answer(q, "error", cat or TOOL_CATEGORY[tool], f"Tool error: {msg}", error=msg, tool=tool,
+                          args=args, retrieved=rids)
+        return Answer(q, "answer", cat or TOOL_CATEGORY[tool], res.text, value=res.value, datasets=res.datasets,
+                      retrieved=rids, steps=res.steps, uncertainty=res.uncertainty, tool=tool, args=args,
+                      map=res.map, table=res.table)
+
+
+def format_answer(a: Answer) -> str:
+    lines = [a.text]
+    if a.action == "answer":
+        if a.uncertainty:
+            lines.append(f"\nUncertainty: {a.uncertainty}")
+        lines.append("\nSteps:\n" + "\n".join(f"  {i + 1}. {s}" for i, s in enumerate(a.steps)))
+        cat = {e["id"]: e["name"] for e in catalog.load_catalog()}
+        lines.append("Datasets: " + "; ".join(cat.get(d, d) for d in a.datasets))
+        lines.append(f"Tool call: {a.tool}({json.dumps(a.args)})")
+    return "\n".join(lines)

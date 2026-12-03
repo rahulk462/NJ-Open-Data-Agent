@@ -221,12 +221,124 @@ def step_acs(out: Path, log: FetchLog, years: list[int]) -> None:
                 log.log(f"  wrote {fname}: {len(df)} rows")
             return
         except Exception as e:
-            log.log(f"ACS {year} failed: {e}")
+            log.log(f"ACS {year} via API failed: {e}")
+        try:
+            step_acs_summary_file(out, log, year)
+            return
+        except Exception as e:
+            log.log(f"ACS {year} via summary file failed: {e}")
             log.manifest["errors"][f"acs_{year}"] = str(e)
     raise RuntimeError("no ACS vintage succeeded")
 
 
+ACS_SF = "https://www2.census.gov/programs-surveys/acs/summary_file/{year}/table-based-SF/data/5YRData/acsdt5y{year}-{table}.dat"
+
+
+def _stream_table(year: int, table: str, prefixes: tuple[str, ...]) -> pd.DataFrame:
+    """Stream one ACS table-based summary file and keep only Essex rows."""
+    url = ACS_SF.format(year=year, table=table.lower())
+    for attempt in range(3):
+        try:
+            with requests.get(url, headers=UA, stream=True, timeout=300) as r:
+                if r.status_code != 200:
+                    raise RuntimeError(f"HTTP {r.status_code} for {url}")
+                r.encoding = "utf-8"
+                lines = r.iter_lines(decode_unicode=True)
+                header = next(lines).split("|")
+                rows = [ln.split("|") for ln in lines if ln.startswith(prefixes)]
+            df = pd.DataFrame(rows, columns=header)
+            # B01001_E001 -> B01001_001E (API naming used by build_acs_frame)
+            ren = {}
+            for c in df.columns:
+                m = re.match(r"^([A-Z0-9]+)_([EM])(\d{3})$", c)
+                if m:
+                    ren[c] = f"{m.group(1)}_{m.group(3)}{m.group(2)}"
+            return df.rename(columns=ren)
+        except (requests.RequestException, StopIteration) as e:
+            last = e
+            time.sleep(2 ** attempt)
+    raise RuntimeError(f"{url}: {last}")
+
+
+def step_acs_summary_file(out: Path, log: FetchLog, year: int) -> None:
+    """Fallback when the Census API refuses (it now needs a key): the public ACS
+    table-based summary files on www2.census.gov, filtered to Essex while streaming."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    cells = sorted({c for cs in ACS_VARS.values() for c in cs})
+    tables = sorted({c.split("_")[0] for c in cells})
+    sc = STATE_FIPS + COUNTY_FIPS
+    prefixes = (f"0500000US{sc}|", f"0600000US{sc}", f"1400000US{sc}")
+    log.log(f"ACS {year}: streaming {len(tables)} summary-file tables")
+    with ThreadPoolExecutor(4) as ex:
+        frames = list(ex.map(lambda t: _stream_table(year, t, prefixes), tables))
+    raw = frames[0]
+    for f in frames[1:]:
+        raw = raw.merge(f, on="GEO_ID", how="outer")
+    raw["geoid"] = raw["GEO_ID"].str.split("US").str[1]
+    names: dict[str, str] = {}
+    gz = out / "gazetteer_municipalities.csv"
+    if gz.exists():
+        g = pd.read_csv(gz, dtype={"GEOID": str})
+        names = dict(zip(g["GEOID"], g["NAME"]))
+    vintage = f"{year - 4}-{year} ACS 5-year"
+    src = ACS_SF.format(year=year, table="<table>")
+    for fname, sumlev in [("acs_municipalities.csv", "0600000"), ("acs_tracts.csv", "1400000"),
+                          ("acs_county.csv", "0500000")]:
+        sub = raw[raw["GEO_ID"].str.startswith(sumlev)].reset_index(drop=True)
+        df = build_acs_frame(sub)
+        df.insert(0, "geoid", sub["geoid"])
+        if sumlev == "0600000":
+            cn = sub["geoid"].map(names).fillna(sub["geoid"])
+            df.insert(1, "municipality", cn.map(short_muni_name))
+            df.insert(2, "census_name", cn + ", Essex County, New Jersey")
+            df = df[df["total_pop"].fillna(0) > 0]
+        elif sumlev == "1400000":
+            tr = sub["geoid"].str[5:]
+            label = (tr.astype(int) / 100).map(lambda v: f"{v:g}")
+            df.insert(1, "census_name", "Census Tract " + label + "; Essex County; New Jersey")
+        else:
+            df.insert(1, "census_name", "Essex County, New Jersey")
+        df["acs_vintage"] = vintage
+        df.to_csv(out / fname, index=False)
+        log.record(fname, source=src, vintage=vintage, rows=len(df), tables=tables)
+        log.log(f"  wrote {fname}: {len(df)} rows")
+
+
 def step_decennial(out: Path, log: FetchLog) -> None:
+    try:
+        _step_decennial_api(out, log)
+    except Exception as e:
+        log.log(f"  decennial via API failed ({e}); using TIGERweb Census2010/Census2020 POP100")
+        _step_decennial_tigerweb(out, log)
+
+
+def _step_decennial_tigerweb(out: Path, log: FetchLog) -> None:
+    where = f"STATE='{STATE_FIPS}' AND COUNTY='{COUNTY_FIPS}'"
+    res = {}
+    for yr, service in [(2010, "TIGERweb/tigerWMS_Census2010"), (2020, "TIGERweb/tigerWMS_Census2020")]:
+        lid = _arcgis_layer_id(service, r"^County Subdivisions$")
+        feats = _arcgis_query(service, lid, where, "GEOID,NAME,POP100,HU100", geometry=False)
+        res[yr] = (pd.DataFrame([f["attributes"] for f in feats]), f"{TIGERWEB}/{service}/MapServer/{lid}")
+    d20, src20 = res[2020]
+    d10, src10 = res[2010]
+    df = d20.rename(columns={"GEOID": "geoid", "NAME": "census_name", "POP100": "pop_2020",
+                             "HU100": "housing_units_2020"})[["geoid", "census_name", "pop_2020", "housing_units_2020"]]
+    df = df.merge(d10.rename(columns={"GEOID": "geoid", "POP100": "pop_2010"})[["geoid", "pop_2010"]],
+                  on="geoid", how="left")
+    df = df[df["pop_2020"].fillna(0) > 0].copy()
+    df.insert(1, "municipality", df["census_name"].map(short_muni_name))
+    df["census_name"] = df["census_name"] + ", Essex County, New Jersey"
+    df["pop_change_2010_2020"] = df["pop_2020"] - df["pop_2010"]
+    df["pct_change_2010_2020"] = (100 * df["pop_change_2010_2020"] / df["pop_2010"]).round(2)
+    df = df.sort_values("geoid")
+    df.to_csv(out / "decennial_municipalities.csv", index=False)
+    log.record("decennial_municipalities.csv", source=f"{src10} (POP100); {src20} (POP100, HU100)",
+               vintage="2010 and 2020 Decennial Census (full counts, no sampling error)", rows=len(df))
+    log.log(f"  wrote decennial_municipalities.csv: {len(df)} rows")
+
+
+def _step_decennial_api(out: Path, log: FetchLog) -> None:
     gin = [f"state:{STATE_FIPS}", f"county:{COUNTY_FIPS}"]
     d10 = census_get("2010/dec/sf1", ["P001001"], "county subdivision:*", gin)
     d20 = census_get("2020/dec/pl", ["P1_001N", "H1_001N"], "county subdivision:*", gin)
@@ -494,7 +606,7 @@ def _weekday_services(z: zipfile.ZipFile) -> set[str]:
     return services
 
 
-STEPS = ["acs", "decennial", "boundaries", "gazetteer", "blocks", "gtfs"]
+STEPS = ["boundaries", "gazetteer", "acs", "decennial", "blocks", "gtfs"]
 
 
 def main(argv: list[str] | None = None) -> int:
