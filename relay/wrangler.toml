@@ -4,7 +4,8 @@ compatibility_date = "2026-11-01"
 workers_dev = true
 
 [vars]
-GEMINI_MODEL = "gemini-3.5-flash-lite"
+# Tried in order; free-tier quotas are per model. The first is the model the benchmark used.
+GEMINI_MODELS = "gemini-3.5-flash-lite,gemini-3.5-flash,gemini-3.1-flash-lite"
 
 # 12 Gemini calls per visitor per minute (a question takes 2), enforced by Cloudflare.
 [[ratelimits]]

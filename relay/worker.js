@@ -8,7 +8,7 @@
 //   secret GEMINI_API_KEY
 //   var    ALLOWED_ORIGINS        comma list, e.g. https://you.github.io,http://localhost:8000
 //   var    ALLOWED_PROMPT_HASHES  comma list of SHA-256 hex digests of the allowed system prompts
-//   var    GEMINI_MODEL           default gemini-3.5-flash-lite (the model the benchmark used)
+//   var    GEMINI_MODELS          comma list tried in order; first is gemini-3.5-flash-lite (the benchmarked model)
 //   binding LIMITER               Workers rate-limit binding (wrangler.toml); skipped if absent
 
 const MAX_USER_CHARS = 8000;
@@ -39,10 +39,10 @@ export default {
     const allowed = (env.ALLOWED_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean);
     const originOk = allowed.includes(origin);
     const h = cors(origin, originOk);
-    const model = env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+    const models = (env.GEMINI_MODELS || env.GEMINI_MODEL || "gemini-3.5-flash-lite").split(",").map((s) => s.trim()).filter(Boolean);
 
     if (request.method === "OPTIONS") return new Response(null, { status: originOk ? 204 : 403, headers: h });
-    if (request.method === "GET") return reply({ ok: true, model, configured: Boolean(env.GEMINI_API_KEY) }, 200, h);
+    if (request.method === "GET") return reply({ ok: true, models, configured: Boolean(env.GEMINI_API_KEY) }, 200, h);
     if (request.method !== "POST") return reply({ error: "method not allowed" }, 405, h);
     if (!originOk) return reply({ error: "origin not allowed" }, 403, h);
     if (!env.GEMINI_API_KEY) return reply({ error: "relay has no GEMINI_API_KEY" }, 503, h);
@@ -67,27 +67,43 @@ export default {
     if (!hashes.includes(await sha256(system))) return reply({ error: "prompt not allowed" }, 403, h);
     const maxTokens = Math.min(Number(body.max_tokens) || MAX_TOKENS, MAX_TOKENS);
 
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: system }] },
-        contents: [{ role: "user", parts: [{ text: user }] }],
-        generationConfig: { temperature: 0, maxOutputTokens: maxTokens * 4, responseMimeType: "application/json" },
-      }),
-    });
-    const raw = await r.text();
-    if (r.status === 429) {
-      const daily = /PerDay|per day|daily/i.test(raw);
-      return reply({ error: "quota", daily, message: daily ? "The free Gemini quota for today is used up." : "Gemini is busy right now." }, 429, h);
+    // Try each model in turn: free-tier quotas are per model, so when one is used up for the day
+    // (or briefly overloaded) the next one usually still answers.
+    let last = { error: "upstream", message: "no Gemini model answered" }, lastStatus = 502;
+    for (const m of models) {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: system }] },
+          contents: [{ role: "user", parts: [{ text: user }] }],
+          generationConfig: { temperature: 0, maxOutputTokens: maxTokens * 4, responseMimeType: "application/json" },
+        }),
+      });
+      const raw = await r.text();
+      if (r.ok) {
+        try {
+          const text = JSON.parse(raw).candidates[0].content.parts.map((p) => p.text || "").join("");
+          return reply({ text, model: m }, 200, h);
+        } catch {
+          last = { error: "empty response", message: raw.slice(0, 300) };
+          lastStatus = 502;
+          continue;
+        }
+      }
+      if (r.status === 429) {
+        const daily = /PerDay|per day|daily/i.test(raw);
+        last = { error: "quota", daily, message: daily ? "The free Gemini quota for today is used up." : "Gemini is busy right now." };
+        lastStatus = 429;
+        continue;
+      }
+      if (r.status === 404 || r.status >= 500) {
+        last = { error: "upstream", status: r.status, message: `Gemini returned HTTP ${r.status}`, detail: raw.slice(0, 300) };
+        lastStatus = 502;
+        continue;
+      }
+      return reply({ error: "upstream", status: r.status, message: `Gemini returned HTTP ${r.status}`, detail: raw.slice(0, 300) }, 502, h);
     }
-    if (!r.ok) return reply({ error: "upstream", status: r.status, message: `Gemini returned HTTP ${r.status}`, detail: raw.slice(0, 300) }, 502, h);
-    let text = "";
-    try {
-      text = JSON.parse(raw).candidates[0].content.parts.map((p) => p.text || "").join("");
-    } catch {
-      return reply({ error: "empty response", message: raw.slice(0, 300) }, 502, h);
-    }
-    return reply({ text, model }, 200, h);
+    return reply(last, lastStatus, h);
   },
 };

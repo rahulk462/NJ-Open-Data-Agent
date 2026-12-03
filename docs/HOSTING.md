@@ -13,7 +13,8 @@ visitor's browser                                         free services
 * **Gemini** (default when the relay is set up): fastest and most accurate (96% on the benchmark in the
   same "classification on, retrieval off" setting the site uses). The key never reaches the browser. The relay only
   accepts the agent's own two prompts (checked by hash), only from the site's origin, with short outputs and
-  12 calls per visitor per minute. When the free daily quota runs out, the site answers with the in-browser
+  12 calls per visitor per minute. Free-tier quotas are per model, so the relay tries gemini-3.5-flash-lite
+  (benchmarked), then gemini-3.5-flash, then gemini-3.1-flash-lite. When all are used up, the site answers with the in-browser
   model if one is loaded, otherwise with the rules agent, and says so.
 * **Qwen 2.5 in the browser** (WebLLM): free for everyone, no key. First use downloads the model (about
   2 GB for 3B, 1 GB for 1.5B) into the browser cache. Needs WebGPU: desktop Chrome or Edge, recent Safari.
