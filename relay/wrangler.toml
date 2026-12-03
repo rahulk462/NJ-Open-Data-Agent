@@ -1,0 +1,16 @@
+name = "essex-agent-gemini"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[vars]
+GEMINI_MODEL = "gemini-3.5-flash-lite"
+
+# 12 Gemini calls per visitor per minute (a question takes 2), enforced by Cloudflare.
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 12
+  period = 60

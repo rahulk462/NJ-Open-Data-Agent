@@ -11,6 +11,12 @@ and catalog retrieval. Results: [`benchmark/RESULTS.md`](benchmark/RESULTS.md).
 
 ![demo](docs/img/demo_spatial.png)
 
+## Try it online
+
+The demo runs in the browser, free: the agent's Python code runs in the page (Pyodide), Gemini answers through
+a small relay that keeps the API key secret, and Qwen 2.5 can run on your own GPU (WebLLM) with no key at all.
+Setup and architecture: [`docs/HOSTING.md`](docs/HOSTING.md).
+
 ## Quick start
 
 ```bash
