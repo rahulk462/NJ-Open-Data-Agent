@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Essex County Data Agent</title>
+<meta name="description" content="Ask plain-English questions about Essex County, NJ. Answers from Census, ACS and NJ Transit data with sources, steps and margins of error.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js"></script>
+<style>
+  :root { --bg:#f7f7f5; --card:#fff; --ink:#1d1d1b; --muted:#6b6b66; --line:#e3e2dc; --accent:#1f5fa8; --ok:#2e7d32; --warn:#a15c00; --bad:#b3261e; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#161616; --card:#202020; --ink:#ececea; --muted:#a3a39e; --line:#333; --accent:#7fb0ef; --ok:#7cc483; --warn:#e3a24f; --bad:#f08b84; } }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, Segoe UI, sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width:1100px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  .sub { color:var(--muted); margin:0 0 18px; }
+  form { display:flex; gap:8px; flex-wrap:wrap; }
+  input[type=text] { flex:1 1 420px; padding:12px 14px; font-size:16px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink); }
+  select, button { padding:12px 14px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); font-size:15px; }
+  button { background:var(--accent); color:#fff; border:none; cursor:pointer; }
+  .examples { margin:10px 0 18px; display:flex; flex-wrap:wrap; gap:6px; }
+  .examples button { background:transparent; color:var(--accent); border:1px solid var(--line); padding:5px 10px; font-size:13px; }
+  .grid { display:grid; grid-template-columns: 1fr 1fr; gap:16px; }
+  @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; }
+  #map { height:440px; border-radius:10px; border:1px solid var(--line); }
+  .answer { font-size:17px; white-space:pre-wrap; }
+  .pill { display:inline-block; font-size:12px; padding:2px 8px; border-radius:99px; border:1px solid var(--line); color:var(--muted); margin-right:6px; }
+  .pill.answer { color:var(--ok); border-color:var(--ok); } .pill.clarify { color:var(--warn); border-color:var(--warn); }
+  .pill.refuse, .pill.error { color:var(--bad); border-color:var(--bad); }
+  h3 { font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:16px 0 4px; }
+  ol, ul { margin:4px 0; padding-left:20px; }
+  .status { font-size:13px; color:var(--muted); margin:8px 0 0; min-height:20px; }
+  .note { font-size:13px; color:var(--warn); margin:0 0 8px; }
+  progress { width:100%; height:8px; }
+  footer { margin-top:28px; font-size:13px; color:var(--muted); }
+  footer a { color:var(--accent); }
+  code { font-size:12px; word-break:break-all; color:var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Essex County Data Agent</h1>
+  <p class="sub">Ask a plain-English question about Essex County, NJ. Answers come from Census, ACS and NJ Transit data, with sources, steps and margins of error.</p>
+  <form id="f">
+    <input id="q" type="text" placeholder="How many seniors live within half a mile of South Orange station?" autocomplete="off" disabled>
+    <select id="mode" aria-label="Model"></select>
+    <button type="submit" id="go" disabled>Ask</button>
+  </form>
+  <div class="status" id="status">Loading the agent (Python and the data snapshot run in your browser)…</div>
+  <div class="examples" id="ex"></div>
+  <div class="grid">
+    <div class="card" id="out"><p class="sub">Answers appear here.</p></div>
+    <div id="map"></div>
+  </div>
+  <footer>
+    Everything except the Gemini call runs in your browser: the agent's Python code and data (via Pyodide),
+    and the optional Qwen model (via WebLLM, needs a browser with WebGPU such as desktop Chrome or Edge).
+    The LLM only picks a tool and its arguments; every number comes from the data.
+    Source and benchmark: <a href="https://github.com/rahulk462/NJ-Open-Data-Agent">github.com/rahulk462/NJ-Open-Data-Agent</a>.
+  </footer>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+# Publishes the in-browser demo to GitHub Pages and, when Cloudflare secrets are set, deploys the
+# Gemini relay (relay/worker.js) that keeps GEMINI_API_KEY out of the public site.
+#
+# One-time setup (see docs/HOSTING.md):
+#   Settings > Pages > Source: GitHub Actions
+#   Settings > Secrets and variables > Actions > secrets:
+#     GEMINI_API_KEY, CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
+name: Deploy website
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      HAS_RELAY_SECRETS: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.GEMINI_API_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install pandas numpy
+
+      - uses: actions/setup-node@v4
+        if: env.HAS_RELAY_SECRETS == 'true'
+        with:
+          node-version: "22"
+
+      - name: Deploy the Gemini relay to Cloudflare Workers
+        id: relay
+        if: env.HAS_RELAY_SECRETS == 'true'
+        working-directory: relay
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          ORIGINS="https://${OWNER}.github.io,http://localhost:8000"
+          HASHES=$(python ../site/build.py --prompt-hashes)
+          npx --yes wrangler@4.163.0 deploy \
+            --var "ALLOWED_ORIGINS:${ORIGINS}" --var "ALLOWED_PROMPT_HASHES:${HASHES}" | tee deploy.log
+          printf '%s' "$GEMINI_API_KEY" | npx --yes wrangler@4.163.0 secret put GEMINI_API_KEY
+          URL=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' deploy.log | head -1)
+          if [ -z "$URL" ]; then
+            echo "::error::Could not find the workers.dev URL in the deploy output. Open Workers & Pages in the Cloudflare dashboard once so it creates your workers.dev subdomain, then re-run."
+            exit 1
+          fi
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+
+      - name: Build the site
+        run: python site/build.py --relay-url "${{ steps.relay.outputs.url || vars.RELAY_URL }}" --out _site
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

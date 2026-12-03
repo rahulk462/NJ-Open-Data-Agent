@@ -98,6 +98,14 @@ PLAN_SCHEMA = {"type": "object", "properties": {
 
 
 @dataclass
+class LLMRequest:
+    system: str
+    user: str
+    schema: dict | None
+    max_tokens: int
+
+
+@dataclass
 class AgentConfig:
     backend: str = "rules"      # rules | qwen2.5-1.5b | qwen2.5-3b | gemini | claude
     classify: bool = True       # separate classification step before planning
@@ -144,17 +152,20 @@ class Agent:
             self.llm = make_backend(self.config.backend)
 
     # -- steps -------------------------------------------------------------
-    def classify(self, q: str) -> str:
+    # Each LLM step is a generator that yields an LLMRequest and is sent back the parsed JSON reply.
+    # `ask` drives them with self.llm synchronously; the in-browser demo (essex_agent/browser.py)
+    # drives the same generators from JavaScript, so both share one code path.
+    def classify_steps(self, q: str):
         if self.config.backend == "rules":
             return rules.classify(q)
-        out = self.llm.complete_json(CLASSIFIER_SYSTEM, f"Q: {q}", CLASSIFY_SCHEMA, max_tokens=20)
+        out = yield LLMRequest(CLASSIFIER_SYSTEM, f"Q: {q}", CLASSIFY_SCHEMA, 20)
         c = str(out.get("category", "")).strip()
         return c if c in rules.CATEGORIES else "lookup"
 
     def retrieve(self, q: str) -> list[dict]:
         return [e for e, _ in catalog.retrieve(q, k=self.config.k, kind=self.config.retriever)]
 
-    def plan(self, q: str, category: str | None, retrieved: list[dict] | None) -> dict:
+    def plan_steps(self, q: str, category: str | None, retrieved: list[dict] | None):
         if self.config.backend == "rules":
             return rules.plan_rules(q)
         parts = []
@@ -168,33 +179,68 @@ class Agent:
                     "comparison": "Classifier says: comparison (use rank_municipalities, compare_places or dataframe_query)."}
             parts.append(hint[category])
         parts.append(f"Q: {q}")
-        out = self.llm.complete_json(PLANNER_RULES, "\n\n".join(parts), PLAN_SCHEMA, max_tokens=250)
+        out = yield LLMRequest(PLANNER_RULES, "\n\n".join(parts), PLAN_SCHEMA, 250)
         out.setdefault("args", {})
         return out
 
+    def classify(self, q: str) -> str:
+        return self._drive(self.classify_steps(q))
+
+    def plan(self, q: str, category: str | None, retrieved: list[dict] | None) -> dict:
+        return self._drive(self.plan_steps(q, category, retrieved))
+
+    def _drive(self, gen):
+        """Run a step generator to completion, answering each LLMRequest with self.llm."""
+        reply, err = None, None
+        while True:
+            try:
+                req = gen.throw(err) if err is not None else gen.send(reply)
+            except StopIteration as s:
+                return s.value
+            reply, err = None, None
+            try:
+                reply = self.llm.complete_json(req.system, req.user, req.schema, max_tokens=req.max_tokens)
+            except Exception as e:
+                err = e
+
     # -- main --------------------------------------------------------------
     def ask(self, q: str, category: str | None = None) -> Answer:
+        return self._drive(self.ask_steps(q, category))
+
+    def ask_steps(self, q: str, category: str | None = None):
         t0 = time.time()
         calls0 = getattr(self.llm, "calls", 0)
+        n = 0  # LLM requests yielded (the browser driver has no self.llm to count calls)
+
+        def calls():
+            return max(n, getattr(self.llm, "calls", 0) - calls0)
+
         cat = None
         if self.config.classify and self.config.backend != "rules":
-            cat = category or self.classify(q)
+            if category:
+                cat = category
+            else:
+                n += 1
+                cat = yield from self.classify_steps(q)
         retrieved = self.retrieve(q) if self.config.retrieval else None
         try:
-            plan = self.plan(q, cat, retrieved)
+            if self.config.backend != "rules":
+                n += 1
+            plan = yield from self.plan_steps(q, cat, retrieved)
         except Exception as e:  # malformed LLM output counts as a failure
             if type(e).__name__ == "QuotaExhausted":
                 raise
             return Answer(q, "error", cat or "lookup", f"The planner failed: {e}", error=str(e),
                           retrieved=[r["id"] for r in retrieved or []], seconds=time.time() - t0,
-                          llm_calls=getattr(self.llm, "calls", 0) - calls0)
+                          llm_calls=calls())
         ans = self.execute(q, plan, cat, retrieved)
         if ans.action == "error" and self.config.backend != "rules" and ans.tool:
             # one repair attempt: show the model the tool error
             try:
-                fix = self.llm.complete_json(
+                n += 1
+                fix = yield LLMRequest(
                     PLANNER_RULES, f"Q: {q}\n\nYour previous plan {json.dumps(plan)} failed with: {ans.error}\n"
-                    "Return a corrected plan.", PLAN_SCHEMA, max_tokens=250)
+                    "Return a corrected plan.", PLAN_SCHEMA, 250)
                 fix.setdefault("args", {})
                 ans2 = self.execute(q, fix, cat, retrieved)
                 ans2.steps = [f"First tool call failed ({ans.error[:120]}); the planner repaired it"] + ans2.steps
@@ -203,7 +249,7 @@ class Agent:
                 if type(e).__name__ == "QuotaExhausted":
                     raise
         ans.seconds = round(time.time() - t0, 2)
-        ans.llm_calls = getattr(self.llm, "calls", 0) - calls0
+        ans.llm_calls = calls()
         return ans
 
     def execute(self, q: str, plan: dict, cat: str | None, retrieved: list[dict] | None) -> Answer:
