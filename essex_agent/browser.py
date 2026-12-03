@@ -56,6 +56,9 @@ def start(question: str, mode: str) -> str:
 
 def step(sid: int, text: str | None = None, error: str | None = None) -> str:
     reply = None
+    # Pyodide passes JavaScript null/undefined as special objects, not None: only a real string is an error.
+    error = error if isinstance(error, str) else None
+    text = text if isinstance(text, str) else ""
     if error is None:
         try:
             reply = _extract_json(text or "")

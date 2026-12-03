@@ -54,7 +54,7 @@ function draw(m) {
 // ---------------------------------------------------------------- LLM calls
 class LLMUnavailable extends Error {}
 
-async function callGemini(req) {
+async function callGemini(req, attempt = 1) {
   let r;
   try {
     r = await fetch(cfg.relay_url, {
@@ -65,6 +65,12 @@ async function callGemini(req) {
     throw new LLMUnavailable("the Gemini relay could not be reached");
   }
   const js = await r.json().catch(() => ({}));
+  // Free-tier Gemini is sometimes briefly busy (503) or rate-limited per minute: retry twice before falling back.
+  const transient = r.status === 502 || r.status === 503 || (r.status === 429 && js.error === "quota" && !js.daily);
+  if (transient && attempt < 3) {
+    await new Promise((res) => setTimeout(res, 1500 * attempt));
+    return callGemini(req, attempt + 1);
+  }
   if (!r.ok) throw new LLMUnavailable(js.message || js.error || `the Gemini relay answered HTTP ${r.status}`);
   return js.text;
 }
@@ -125,7 +131,7 @@ async function runAgent(question, mode) {
       B.cancel(r.session);
       throw e instanceof LLMUnavailable ? e : new LLMUnavailable(String(e.message || e));
     }
-    r = JSON.parse(B.step(r.session, text, null));
+    r = JSON.parse(B.step(r.session, String(text ?? "")));
   }
   if (r.type === "error") return { action: "error", category: "", text: `The model's reply could not be used: ${r.message}`, backend: mode, steps: [] };
   return r.answer;

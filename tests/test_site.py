@@ -38,3 +38,10 @@ def test_site_build(tmp_path):
     assert "essex_agent/browser.py" in names and "essex_agent/catalog.json" in names
     assert "data/processed/blocks_2020.csv" in names and "essex_agent/data/fetch.py" not in names
     assert len(build.prompt_hashes().split(",")) == 2
+
+
+def test_browser_step_ignores_non_string_error():
+    """Pyodide passes JavaScript null as a JsNull object, not None; it must not count as an error."""
+    r = json.loads(browser.start("What is the population of Newark?", "gemini"))
+    r = json.loads(browser.step(r["session"], '{"category": "lookup"}', object()))
+    assert r["type"] == "llm"
