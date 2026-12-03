@@ -1,0 +1,118 @@
+[
+  {
+    "id": "acs_municipalities",
+    "name": "American Community Survey 5-year estimates by municipality (2020-2024)",
+    "available": true,
+    "file": "acs_municipalities.csv",
+    "geography": "the 22 municipalities of Essex County, plus the county total (acs_county.csv)",
+    "description": "Census Bureau survey estimates with margins of error (90% confidence) for each Essex County town: total population, seniors aged 65 and over, children under 18, median age, median household income, per capita income, poverty rate, households without a vehicle, people who commute by public transit, bachelor's degree or higher, foreign born, race and Hispanic origin, unemployment, housing units, renters and owners, median gross rent, median home value.",
+    "columns": ["municipality", "total_pop", "pop_65_plus", "pop_under_18", "median_age", "median_household_income", "per_capita_income", "below_poverty", "poverty_universe", "households_no_vehicle", "households", "transit_commuters", "workers_16_plus", "bachelors_or_higher", "pop_25_plus", "foreign_born", "hispanic_or_latino", "white_alone", "black_alone", "asian_alone", "unemployed", "civilian_labor_force", "housing_units", "occupied_units", "owner_occupied", "renter_occupied", "median_gross_rent", "median_home_value", "<column>_moe"],
+    "tools": ["acs_lookup", "rank_municipalities", "compare_places", "dataframe_query"],
+    "caveats": "Survey estimates, not counts: always report the margin of error. Incomes of 250,000 or more are top-coded as 250,001 with no margin of error."
+  },
+  {
+    "id": "acs_tracts",
+    "name": "American Community Survey 5-year estimates by census tract (2020-2024)",
+    "available": true,
+    "file": "acs_tracts.csv",
+    "geography": "211 census tracts in Essex County",
+    "description": "The same ACS measures as the municipality table, for each census tract (neighbourhood-sized areas of about 4,000 people). Used for questions about how many neighbourhoods meet a condition, such as tracts with a poverty rate above 30 percent, and to estimate age groups around a point.",
+    "columns": ["geoid", "census_name", "total_pop", "pop_65_plus", "median_household_income", "pct_below_poverty", "pct_65_plus", "pct_no_vehicle", "pct_transit_commute", "pct_bachelors", "<column>_moe"],
+    "tools": ["dataframe_query", "population_near"],
+    "caveats": "Tract estimates have large margins of error."
+  },
+  {
+    "id": "decennial_municipalities",
+    "name": "Decennial Census 2010 and 2020 population counts by municipality",
+    "available": true,
+    "file": "decennial_municipalities.csv",
+    "geography": "the 22 municipalities of Essex County",
+    "description": "Official full census counts (no sampling error) of population in 2010 and 2020 and housing units in 2020 for each town, with population change and percent growth from 2010 to 2020. Use for growth, decline and census population questions.",
+    "columns": ["municipality", "pop_2010", "pop_2020", "housing_units_2020", "pop_change_2010_2020", "pct_change_2010_2020"],
+    "tools": ["decennial_lookup", "rank_municipalities", "compare_places"],
+    "caveats": "Counts, not estimates. The 2020 count includes differential privacy noise at small geographies."
+  },
+  {
+    "id": "census_blocks_2020",
+    "name": "2020 Census blocks with population and location",
+    "available": true,
+    "file": "blocks_2020.csv",
+    "geography": "7,998 census blocks in Essex County",
+    "description": "Population of every 2020 census block with its interior point, used for spatial math: how many people live within a given distance of a point, a train station, or a bus stop. Age groups (seniors 65+, children) are estimated by applying each tract's ACS share to its blocks.",
+    "columns": ["geoid", "pop", "housing_units", "lat", "lon", "tract_geoid", "municipality"],
+    "tools": ["population_near", "transit_coverage"],
+    "caveats": "A block counts as inside a radius when its interior point is inside. Age group counts near a point are modelled estimates."
+  },
+  {
+    "id": "nj_transit_stops",
+    "name": "NJ Transit GTFS stops in Essex County (bus, commuter rail, Newark Light Rail)",
+    "available": true,
+    "file": "transit_stops.csv",
+    "geography": "transit stops located inside Essex County",
+    "description": "Every NJ Transit bus stop, train station and Newark Light Rail station in Essex County from the GTFS schedule, with routes served, weekday trips and municipality. Used to count stops or stations, find a named station, and measure how many people live within walking distance of transit.",
+    "columns": ["stop_id", "stop_name", "lat", "lon", "mode", "routes", "weekday_trips", "municipality"],
+    "tools": ["transit_stops", "transit_coverage", "population_near"],
+    "caveats": "Schedule snapshot; stop locations change. PATH, private buses and Amtrak are not included."
+  },
+  {
+    "id": "municipal_boundaries",
+    "name": "Municipal boundaries and land area (TIGERweb, 2020 Gazetteer)",
+    "available": true,
+    "file": "municipalities.geojson",
+    "geography": "the 22 municipalities of Essex County",
+    "description": "Boundary polygons, land area in square miles and an interior point for each town. Used for maps, population density and to place blocks and stops in towns.",
+    "columns": ["municipality", "ALAND_SQMI", "INTPTLAT", "INTPTLONG"],
+    "tools": ["acs_lookup", "rank_municipalities", "population_near"],
+    "caveats": "Land area excludes water."
+  },
+  {
+    "id": "nj_school_performance",
+    "name": "NJ School Performance Reports (NJ Department of Education)",
+    "available": false,
+    "geography": "schools and districts",
+    "description": "Test scores, graduation rates, chronic absenteeism, enrollment and student-teacher ratios for public schools and school districts.",
+    "columns": [],
+    "tools": [],
+    "caveats": "NOT LOADED in this agent. Questions about schools, test scores or graduation rates cannot be answered."
+  },
+  {
+    "id": "nj_crime_ucr",
+    "name": "NJ State Police Uniform Crime Reports",
+    "available": false,
+    "geography": "municipal police departments",
+    "description": "Reported crimes, violent crime rates, burglaries, arrests and police staffing by town.",
+    "columns": [],
+    "tools": [],
+    "caveats": "NOT LOADED. Questions about crime or safety cannot be answered."
+  },
+  {
+    "id": "nj_municipal_budgets",
+    "name": "NJ municipal budgets and property tax rates (Division of Local Government Services)",
+    "available": false,
+    "geography": "municipalities",
+    "description": "Municipal budgets, spending, debt, property tax rates, average tax bills and assessed values.",
+    "columns": [],
+    "tools": [],
+    "caveats": "NOT LOADED. Questions about budgets, taxes or spending cannot be answered."
+  },
+  {
+    "id": "nj_health_covid",
+    "name": "NJ Department of Health data (COVID-19, hospital, health outcomes)",
+    "available": false,
+    "geography": "counties and municipalities",
+    "description": "COVID-19 cases and vaccinations, hospital capacity, asthma and other health outcomes.",
+    "columns": [],
+    "tools": [],
+    "caveats": "NOT LOADED. Health questions cannot be answered."
+  },
+  {
+    "id": "real_time_transit",
+    "name": "NJ Transit real-time arrivals and ridership",
+    "available": false,
+    "geography": "routes and stops",
+    "description": "Live vehicle positions, delays, next arrivals and ridership counts by line or station.",
+    "columns": [],
+    "tools": [],
+    "caveats": "NOT LOADED. Only the static schedule is available; no ridership, delays or live arrivals."
+  }
+]

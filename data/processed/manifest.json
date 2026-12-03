@@ -1,0 +1,110 @@
+{
+  "fetched_at": "2026-12-03T03:15:37.925827+00:00",
+  "files": {
+    "acs_county.csv": {
+      "source": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-<table>.dat",
+      "vintage": "2020-2024 ACS 5-year",
+      "rows": 1,
+      "tables": [
+        "B01001",
+        "B01002",
+        "B01003",
+        "B02001",
+        "B03003",
+        "B05002",
+        "B08201",
+        "B08301",
+        "B15003",
+        "B17001",
+        "B19013",
+        "B19301",
+        "B23025",
+        "B25001",
+        "B25003",
+        "B25064",
+        "B25077"
+      ]
+    },
+    "acs_municipalities.csv": {
+      "source": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-<table>.dat",
+      "vintage": "2020-2024 ACS 5-year",
+      "rows": 22,
+      "tables": [
+        "B01001",
+        "B01002",
+        "B01003",
+        "B02001",
+        "B03003",
+        "B05002",
+        "B08201",
+        "B08301",
+        "B15003",
+        "B17001",
+        "B19013",
+        "B19301",
+        "B23025",
+        "B25001",
+        "B25003",
+        "B25064",
+        "B25077"
+      ]
+    },
+    "acs_tracts.csv": {
+      "source": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-<table>.dat",
+      "vintage": "2020-2024 ACS 5-year",
+      "rows": 211,
+      "tables": [
+        "B01001",
+        "B01002",
+        "B01003",
+        "B02001",
+        "B03003",
+        "B05002",
+        "B08201",
+        "B08301",
+        "B15003",
+        "B17001",
+        "B19013",
+        "B19301",
+        "B23025",
+        "B25001",
+        "B25003",
+        "B25064",
+        "B25077"
+      ]
+    },
+    "blocks_2020.csv": {
+      "source": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Tracts_Blocks/MapServer/2",
+      "vintage": "2020 Decennial Census blocks (POP100, internal points)",
+      "rows": 7998,
+      "total_pop": 863728
+    },
+    "decennial_municipalities.csv": {
+      "source": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/tigerWMS_Census2010/MapServer/28 (POP100); https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/tigerWMS_Census2020/MapServer/20 (POP100, HU100)",
+      "vintage": "2010 and 2020 Decennial Census (full counts, no sampling error)",
+      "rows": 22
+    },
+    "gazetteer_municipalities.csv": {
+      "source": "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2020_Gazetteer/2020_gaz_cousubs_34.txt",
+      "vintage": "2020 Census Gazetteer",
+      "rows": 22
+    },
+    "gazetteer_tracts.csv": {
+      "source": "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2020_Gazetteer/2020_gaz_tracts_34.txt",
+      "vintage": "2020 Census Gazetteer",
+      "rows": 211
+    },
+    "municipalities.geojson": {
+      "source": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Places_CouSub_ConCity_SubMCD/MapServer/1",
+      "vintage": "TIGERweb county subdivisions",
+      "rows": 22
+    },
+    "transit_stops.csv": {
+      "source": "https://files.mobilitydatabase.org/mdb-508/latest.zip; https://files.mobilitydatabase.org/mdb-509/latest.zip",
+      "vintage": "NJ Transit GTFS schedule (Mobility Database mirror)",
+      "rows": 2271,
+      "note": "Derived from NJ TRANSIT GTFS; subject to NJ TRANSIT's developer data terms."
+    }
+  },
+  "errors": {}
+}

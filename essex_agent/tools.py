@@ -1,0 +1,590 @@
+"""The agent's tools. Each returns a ToolResult with the answer value and its receipts.
+
+Tools never guess: bad arguments raise ToolError with a message the agent can
+show (or, for an LLM, use to repair its call).
+"""
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+from typing import Any
+
+import numpy as np
+import pandas as pd
+
+from essex_agent import places
+from essex_agent.data import store
+from essex_agent.geo import haversine_miles
+
+Z90 = 1.645  # ACS margins of error are published at 90% confidence
+
+
+class ToolError(ValueError):
+    pass
+
+
+@dataclass
+class ToolResult:
+    text: str                                  # one-paragraph answer
+    value: Any = None                          # number (or list of names for rankings)
+    unit: str = ""
+    moe: float | None = None
+    entities: list[str] = field(default_factory=list)
+    datasets: list[str] = field(default_factory=list)   # catalog ids
+    steps: list[str] = field(default_factory=list)
+    uncertainty: str = ""
+    table: list[dict] = field(default_factory=list)
+    map: dict | None = None                    # {"center": [lat, lon], "radius_mi": r, "points": [...], "munis": [...]}
+
+    def to_dict(self) -> dict:
+        return {k: v for k, v in self.__dict__.items()}
+
+
+# ---------------------------------------------------------------------------
+# Measures
+# ---------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Measure:
+    column: str
+    label: str
+    kind: str                     # count | median | money_median
+    denominator: str | None = None  # for percentages
+    pct_label: str = ""
+
+
+MEASURES: dict[str, Measure] = {
+    "population": Measure("total_pop", "total population", "count"),
+    "seniors": Measure("pop_65_plus", "residents aged 65 and over", "count", "total_pop", "share of residents aged 65+"),
+    "children": Measure("pop_under_18", "residents under 18", "count", "total_pop", "share of residents under 18"),
+    "median_age": Measure("median_age", "median age", "median"),
+    "median_household_income": Measure("median_household_income", "median household income", "money_median"),
+    "per_capita_income": Measure("per_capita_income", "per capita income", "money_median"),
+    "poverty": Measure("below_poverty", "people below the poverty line", "count", "poverty_universe", "poverty rate"),
+    "no_vehicle_households": Measure("households_no_vehicle", "households without a vehicle", "count", "households",
+                                     "share of households without a vehicle"),
+    "transit_commuters": Measure("transit_commuters", "workers who commute by public transit", "count",
+                                 "workers_16_plus", "share of workers commuting by public transit"),
+    "bachelors_degree": Measure("bachelors_or_higher", "adults 25+ with a bachelor's degree or higher", "count",
+                                "pop_25_plus", "share of adults 25+ with a bachelor's degree or higher"),
+    "foreign_born": Measure("foreign_born", "foreign-born residents", "count", "total_pop", "share of residents born abroad"),
+    "hispanic": Measure("hispanic_or_latino", "Hispanic or Latino residents", "count", "total_pop",
+                        "share of residents who are Hispanic or Latino"),
+    "black": Measure("black_alone", "Black or African American residents", "count", "total_pop",
+                     "share of residents who are Black"),
+    "white": Measure("white_alone", "White residents", "count", "total_pop", "share of residents who are White"),
+    "asian": Measure("asian_alone", "Asian residents", "count", "total_pop", "share of residents who are Asian"),
+    "unemployment": Measure("unemployed", "unemployed people", "count", "civilian_labor_force", "unemployment rate"),
+    "housing_units": Measure("housing_units", "housing units", "count"),
+    "renters": Measure("renter_occupied", "renter-occupied homes", "count", "occupied_units",
+                       "share of occupied homes that are rented"),
+    "homeowners": Measure("owner_occupied", "owner-occupied homes", "count", "occupied_units",
+                          "share of occupied homes that are owner-occupied"),
+    "median_rent": Measure("median_gross_rent", "median gross rent", "money_median"),
+    "median_home_value": Measure("median_home_value", "median home value", "money_median"),
+    "population_density": Measure("total_pop", "population density", "density"),
+}
+
+DECENNIAL_MEASURES = {
+    "pop_2010": "2010 census population",
+    "pop_2020": "2020 census population",
+    "housing_units_2020": "2020 census housing units",
+    "pop_change": "population change 2010 to 2020",
+    "pct_change": "percent population change 2010 to 2020",
+}
+_DEC_COL = {"pop_2010": "pop_2010", "pop_2020": "pop_2020", "housing_units_2020": "housing_units_2020",
+            "pop_change": "pop_change_2010_2020", "pct_change": "pct_change_2010_2020"}
+
+GROUPS = {"all": ("pop", "people"), "seniors": ("pop_65_plus_est", "residents aged 65+"),
+          "children": ("pop_under_18_est", "residents under 18")}
+DENOM_LABEL = {"total_pop": "all residents", "poverty_universe": "people whose poverty status is known",
+               "households": "all households", "workers_16_plus": "workers aged 16+", "pop_25_plus": "adults aged 25+",
+               "civilian_labor_force": "the civilian labor force", "occupied_units": "occupied homes"}
+MODES = {"any": None, "bus": ["bus"], "rail": ["rail"], "light_rail": ["light rail"],
+         "train": ["rail", "light rail"]}
+
+
+def _fmt(v: float, kind: str = "count") -> str:
+    if v is None or (isinstance(v, float) and math.isnan(v)):
+        return "n/a"
+    if kind == "money_median":
+        return "$" + f"{v:,.0f}"
+    if kind == "pct":
+        return f"{v:.1f}%"
+    if kind == "median":
+        return f"{v:.1f}"
+    return f"{v:,.0f}"
+
+
+def _place_row(df: pd.DataFrame, place: str) -> tuple[pd.Series, str]:
+    """Return (row, display name). place may be a municipality or the county."""
+    if places.is_county(place):
+        return store.acs("county").iloc[0], "Essex County"
+    muni = places.resolve_municipality(place)
+    if muni is None:
+        if places.is_other_nj_place(place):
+            raise ToolError(f"{place} is not in Essex County; this agent only covers Essex County, NJ.")
+        if place and places.norm(place) == "orange":
+            raise ToolError("'Orange' is ambiguous: City of Orange, East Orange, West Orange or South Orange?")
+        raise ToolError(f"Unknown Essex County municipality: {place!r}")
+    row = df[df["municipality"] == muni]
+    if row.empty:
+        raise ToolError(f"No data row for {muni}")
+    return row.iloc[0], muni
+
+
+def _land_area(muni: str | None) -> float:
+    g = store.gazetteer()
+    if muni is None:
+        return float(g["ALAND_SQMI"].sum())
+    return float(g.loc[g["municipality"] == muni, "ALAND_SQMI"].iloc[0])
+
+
+def acs_value(row: pd.Series, m: Measure, stat: str, muni: str | None) -> tuple[float, float | None, str]:
+    """(value, moe, kind) for one ACS row."""
+    est = float(row[m.column])
+    moe = row.get(m.column + "_moe")
+    moe = None if moe is None or pd.isna(moe) else float(moe)
+    if m.kind == "density":
+        area = _land_area(muni)
+        return est / area, (moe / area if moe is not None else None), "density"
+    if stat == "percent":
+        if not m.denominator:
+            raise ToolError(f"'{m.label}' has no percentage form")
+        den = float(row[m.denominator])
+        dmoe = row.get(m.denominator + "_moe")
+        dmoe = 0.0 if dmoe is None or pd.isna(dmoe) else float(dmoe)
+        p = est / den if den else float("nan")
+        nm = moe or 0.0
+        under = nm ** 2 - (p ** 2) * dmoe ** 2
+        if under < 0:  # Census guidance: use the ratio formula instead
+            under = nm ** 2 + (p ** 2) * dmoe ** 2
+        pmoe = math.sqrt(under) / den if den else float("nan")
+        return 100 * p, 100 * pmoe, "pct"
+    return est, moe, m.kind
+
+
+# ---------------------------------------------------------------------------
+# Tools
+# ---------------------------------------------------------------------------
+
+def acs_lookup(place: str, measure: str, stat: str = "count") -> ToolResult:
+    """One ACS 5-year estimate (with margin of error) for a municipality or the county."""
+    m = MEASURES.get(measure)
+    if m is None:
+        raise ToolError(f"Unknown measure {measure!r}. Options: {', '.join(MEASURES)}")
+    if stat not in ("count", "percent"):
+        raise ToolError("stat must be 'count' or 'percent'")
+    if stat == "percent" and not m.denominator:
+        stat = "count"
+    row, name = _place_row(store.acs("municipality"), place)
+    muni = None if name == "Essex County" else name
+    val, moe, kind = acs_value(row, m, stat, muni)
+    label = m.pct_label if stat == "percent" else m.label
+    vintage = row.get("acs_vintage", "2020-2024 ACS 5-year")
+    topcoded = m.kind == "money_median" and val >= store.ACS_TOPCODES.get(m.column, float("inf"))
+    if topcoded:
+        cap = store.ACS_TOPCODES[m.column] - 1
+        text = f"The {label} in {name} is above ${cap:,} (the ACS top-code), so no exact figure or margin of error is published."
+        unc = f"Top-coded at ${cap:,}+."
+    elif kind == "density":
+        text = f"{name} has about {val:,.0f} people per square mile of land ({_fmt(row[m.column])} residents)."
+        unc = f"Population margin of error ±{_fmt(row.get(m.column + '_moe') or 0)}; land area from the 2020 Gazetteer."
+    else:
+        unit = "%" if kind == "pct" else ""
+        ci = f" (±{_fmt(moe, kind)} at 90% confidence)." if moe is not None else "."
+        if kind == "count" and stat == "count" and measure not in ("population",):
+            text = f"{name} has {_fmt(val, kind)} {label}" + ci
+        else:
+            text = f"The {label} in {name} is {_fmt(val, kind)}" + ci
+        if kind == "count" and stat == "count" and m.denominator:
+            p, pm, _ = acs_value(row, m, "percent", muni)
+            text += f" That is {p:.1f}% (±{pm:.1f} points) of {DENOM_LABEL.get(m.denominator, m.denominator)}."
+        unc = (f"ACS margin of error ±{_fmt(moe, kind)} (90% confidence), so the true value is likely between "
+               f"{_fmt(val - moe, kind)} and {_fmt(val + moe, kind)}." if moe is not None else
+               "No margin of error: this ACS figure is controlled to official population estimates.")
+    datasets = ["acs_municipalities"] + (["municipal_boundaries"] if kind == "density" else [])
+    return ToolResult(
+        text=text, value=None if topcoded else round(val, 4), unit="%" if kind == "pct" else ("$" if "money" in kind else ""),
+        moe=moe, datasets=datasets,
+        steps=[f"Resolved place: {name}", f"Looked up {m.column}" + (f" / {m.denominator}" if stat == "percent" else "")
+               + f" in the {vintage} table", "Computed the margin of error with the Census Bureau's formula"
+               if stat == "percent" else "Used the published margin of error"],
+        uncertainty=unc, map={"munis": [muni]} if muni else None)
+
+
+def decennial_lookup(place: str, measure: str = "pop_2020") -> ToolResult:
+    """2010/2020 Decennial Census counts and growth for a municipality (or the county)."""
+    if measure not in DECENNIAL_MEASURES:
+        raise ToolError(f"Unknown measure {measure!r}. Options: {', '.join(DECENNIAL_MEASURES)}")
+    d = store.decennial()
+    col = _DEC_COL[measure]
+    if places.is_county(place):
+        name = "Essex County"
+        p10, p20 = d["pop_2010"].sum(), d["pop_2020"].sum()
+        vals = {"pop_2010": p10, "pop_2020": p20, "housing_units_2020": d["housing_units_2020"].sum(),
+                "pop_change": p20 - p10, "pct_change": round(100 * (p20 - p10) / p10, 2)}
+        val = float(vals[measure])
+        muni = None
+    else:
+        row, name = _place_row(d, place)
+        val = float(row[col])
+        muni = name
+    if measure == "pct_change":
+        text = f"{name}'s population changed by {val:+.2f}% between the 2010 and 2020 censuses."
+    elif measure == "pop_change":
+        text = f"{name}'s population changed by {val:+,.0f} people between the 2010 and 2020 censuses."
+    else:
+        text = f"The {DECENNIAL_MEASURES[measure]} of {name} was {val:,.0f}."
+    return ToolResult(text=text, value=val, unit="%" if measure == "pct_change" else "",
+                      datasets=["decennial_municipalities"],
+                      steps=[f"Resolved place: {name}", f"Read {col} from the 2010/2020 Decennial Census table"],
+                      uncertainty="Full census counts: no sampling error (2020 counts include disclosure-avoidance noise).",
+                      map={"munis": [muni]} if muni else None)
+
+
+def _muni_table(source: str, measure: str, stat: str) -> tuple[pd.DataFrame, str, str, list[str]]:
+    if source == "decennial":
+        if measure not in DECENNIAL_MEASURES:
+            raise ToolError(f"Unknown decennial measure {measure!r}")
+        d = store.decennial()
+        df = pd.DataFrame({"municipality": d["municipality"], "value": d[_DEC_COL[measure]], "moe": np.nan})
+        kind = "pct" if measure == "pct_change" else "count"
+        return df, DECENNIAL_MEASURES[measure], kind, ["decennial_municipalities"]
+    m = MEASURES.get(measure)
+    if m is None:
+        raise ToolError(f"Unknown measure {measure!r}")
+    if stat == "percent" and not m.denominator:
+        stat = "count"
+    a = store.acs("municipality")
+    rows = []
+    for _, r in a.iterrows():
+        v, e, kind = acs_value(r, m, stat, r["municipality"])
+        rows.append({"municipality": r["municipality"], "value": v, "moe": e})
+    label = m.pct_label if stat == "percent" else m.label
+    ds = ["acs_municipalities"] + (["municipal_boundaries"] if m.kind == "density" else [])
+    return pd.DataFrame(rows), label, kind, ds
+
+
+def rank_municipalities(measure: str, source: str = "acs", stat: str = "count", order: str = "highest",
+                        n: int = 1) -> ToolResult:
+    """Rank Essex County's 22 municipalities on a measure. order: highest|lowest."""
+    if source not in ("acs", "decennial"):
+        source = "decennial" if measure in DECENNIAL_MEASURES else "acs"
+    if measure in DECENNIAL_MEASURES:
+        source = "decennial"
+    df, label, kind, ds = _muni_table(source, measure, stat)
+    asc = order.lower().startswith(("low", "small", "least", "asc", "fewest", "min"))
+    df = df.dropna(subset=["value"]).sort_values("value", ascending=asc).reset_index(drop=True)
+    n = max(1, min(int(n or 1), 22))
+    top = df.head(n)
+    names = top["municipality"].tolist()
+    ties = []
+    if kind == "money_median" and source == "acs":
+        ties = df.loc[df["value"] >= store.ACS_TOPCODES.get(MEASURES[measure].column, float("inf")),
+                      "municipality"].tolist()
+    lines = [f"{i + 1}. {r.municipality}: {_fmt(r.value, kind)}" + (f" (±{_fmt(r.moe, kind)})" if pd.notna(r.moe) else "")
+             for i, r in top.iterrows()]
+    word = "lowest" if asc else "highest"
+    text = f"Essex County towns with the {word} {label}:\n" + "\n".join(lines)
+    unc = "Decennial counts have no sampling error." if source == "decennial" else ""
+    if source == "acs" and n >= 1 and len(df) > n:
+        a, b = df.iloc[n - 1], df.iloc[n]
+        if pd.notna(a.moe) and pd.notna(b.moe):
+            se = math.sqrt((a.moe / Z90) ** 2 + (b.moe / Z90) ** 2)
+            z = abs(a.value - b.value) / se if se else float("inf")
+            sig = "statistically significant" if z > Z90 else "NOT statistically significant"
+            unc = (f"The gap between #{n} ({a.municipality}) and #{n + 1} ({b.municipality}) is {sig} at 90% "
+                   f"confidence (z = {z:.2f}), so the ranking near the cut-off {'is solid' if z > Z90 else 'could change'}.")
+    if len(ties) > 1 and not asc:
+        unc += f" Note: {', '.join(ties)} are all top-coded (ACS reports only a lower bound), so their order is unknown."
+    return ToolResult(text=text, value=names if n > 1 else names[0], entities=names, unit=kind, datasets=ds,
+                      steps=[f"Computed {label} for all 22 municipalities ({source.upper()})",
+                             f"Sorted {word} first and took the top {n}"],
+                      uncertainty=unc.strip(), table=df.round(3).to_dict("records"),
+                      map={"munis": names, "choropleth": df[["municipality", "value"]].to_dict("records"), "label": label})
+
+
+def compare_places(places_: list[str], measure: str, source: str = "acs", stat: str = "count") -> ToolResult:
+    """Compare two or more places on one measure, with a significance test for ACS estimates."""
+    if not isinstance(places_, list) or len(places_) < 2:
+        raise ToolError("compare_places needs a list of at least two places")
+    if measure in DECENNIAL_MEASURES:
+        source = "decennial"
+    if source not in ("acs", "decennial"):
+        source = "acs"
+    df, label, kind, ds = _muni_table(source, measure, stat)
+    if source == "acs":
+        county = store.acs("county").iloc[0]
+        m = MEASURES[measure]
+        st = stat if (stat != "percent" or m.denominator) else "count"
+        v, e, _ = acs_value(county, m, st, None)
+        df = pd.concat([df, pd.DataFrame([{"municipality": "Essex County", "value": v, "moe": e}])])
+    rows = []
+    for p in places_:
+        if places.is_county(p):
+            name = "Essex County"
+        else:
+            name = places.resolve_municipality(p)
+            if name is None:
+                if places.is_other_nj_place(p):
+                    raise ToolError(f"{p} is not in Essex County; this agent only covers Essex County, NJ.")
+                raise ToolError(f"Unknown Essex County municipality: {p!r}")
+        r = df[df["municipality"] == name]
+        if r.empty:
+            raise ToolError(f"No {source} data for {name}")
+        rows.append(r.iloc[0])
+    rows_sorted = sorted(rows, key=lambda r: -r.value)
+    winner = rows_sorted[0]
+    lines = [f"{r.municipality}: {_fmt(r.value, kind)}" + (f" (±{_fmt(r.moe, kind)})" if pd.notna(r.moe) else "")
+             for r in rows]
+    text = f"{label.capitalize()}: " + "; ".join(lines) + f". {winner.municipality} is highest."
+    unc = "Decennial counts have no sampling error."
+    if source == "acs" and len(rows_sorted) >= 2:
+        a, b = rows_sorted[0], rows_sorted[1]
+        if pd.notna(a.moe) and pd.notna(b.moe):
+            se = math.sqrt((a.moe / Z90) ** 2 + (b.moe / Z90) ** 2)
+            z = abs(a.value - b.value) / se if se else float("inf")
+            if z > Z90:
+                unc = f"The difference between {a.municipality} and {b.municipality} is statistically significant at 90% confidence (z = {z:.2f})."
+            else:
+                unc = (f"The difference between {a.municipality} and {b.municipality} is NOT statistically significant "
+                       f"at 90% confidence (z = {z:.2f}); the margins of error overlap.")
+                text += " But the difference is within the margins of error."
+        else:
+            unc = "At least one estimate is top-coded or has no margin of error, so significance cannot be tested."
+    muni_names = [r.municipality for r in rows if r.municipality != "Essex County"]
+    return ToolResult(text=text, value=winner.municipality, entities=[winner.municipality], unit=kind, datasets=ds,
+                      steps=[f"Looked up {label} for {', '.join(r.municipality for r in rows)}",
+                             "Compared estimates and tested the difference using the margins of error"],
+                      uncertainty=unc, table=[{"place": r.municipality, "value": r.value, "moe": r.moe} for r in rows],
+                      map={"munis": muni_names})
+
+
+def _resolve_location(location: str | None, lat: float | None, lon: float | None) -> tuple[float, float, str, list[str]]:
+    if lat is not None and lon is not None:
+        lat, lon = float(lat), float(lon)
+        if not (40.6 < lat < 41.0 and -74.5 < lon < -74.0):
+            raise ToolError("That point is outside Essex County.")
+        return lat, lon, f"({lat:.5f}, {lon:.5f})", []
+    if not location:
+        raise ToolError("A location (station name, town, or lat/lon) is required.")
+    st = places.resolve_station(location)
+    if st:
+        nm = st.name if "station" in st.name.lower() else f"{st.name} station"
+        return st.lat, st.lon, f"{nm} ({st.mode})", ["nj_transit_stops"]
+    muni = places.resolve_municipality(location)
+    if muni:
+        la, lo = places.municipality_centroid(muni)
+        return la, lo, f"the center of {muni} (Census internal point)", ["municipal_boundaries"]
+    if places.norm(location) in {"the train station", "train station", "the station", "station", "the bus stop"}:
+        raise ToolError("Which station? Essex County has 21 rail and 18 light rail stations.")
+    if places.is_other_nj_place(location):
+        raise ToolError(f"{location} is not in Essex County; this agent only covers Essex County, NJ.")
+    raise ToolError(f"Could not find a station or town called {location!r} in Essex County.")
+
+
+def population_near(location: str | None = None, radius_mi: float = 0.5, group: str = "all",
+                    lat: float | None = None, lon: float | None = None) -> ToolResult:
+    """People (or seniors/children) living within radius_mi miles of a station, town center or point."""
+    if group not in GROUPS:
+        raise ToolError(f"group must be one of {list(GROUPS)}")
+    try:
+        r = float(radius_mi)
+    except (TypeError, ValueError):
+        raise ToolError("radius_mi must be a number of miles")
+    if not 0 < r <= 10:
+        raise ToolError("radius_mi must be between 0 and 10 miles")
+    la, lo, desc, ds = _resolve_location(location, lat, lon)
+    b = store.blocks()
+    d = haversine_miles(la, lo, b["lat"].to_numpy(), b["lon"].to_numpy())
+    inside = b[d <= r]
+    col, glabel = GROUPS[group]
+    val = float(inside[col].sum())
+    val_out = round(val) if group == "all" else round(val, 1)
+    text = (f"About {val:,.0f} {glabel} live within {r:g} mile{'s' if r != 1 else ''} of {desc}"
+            f" ({len(inside)} census blocks).")
+    unc = "Block interior points are used: a block counts if its center is inside the circle. 2020 census counts."
+    if group != "all":
+        unc = ("Modelled estimate: 2020 block populations multiplied by each tract's ACS 2020-2024 share of "
+               f"{glabel}. Treat it as approximate (roughly ±10-20%). " + unc)
+    outside = d.min() > r
+    return ToolResult(text=text, value=val_out, datasets=sorted(set(ds + ["census_blocks_2020"] + (
+        ["acs_tracts"] if group != "all" else []))),
+        steps=[f"Located {desc} at {la:.5f}, {lo:.5f}", f"Measured distance from it to all {len(b):,} 2020 census blocks",
+               f"Summed {col} for the {len(inside)} blocks within {r:g} miles"] +
+              ([f"Estimated {glabel} using tract-level ACS age shares"] if group != "all" else []),
+        uncertainty=unc + (" No block centers fell inside the circle." if outside else ""),
+        map={"center": [la, lo], "radius_mi": r, "label": desc})
+
+
+def transit_stops(place: str, mode: str = "any") -> ToolResult:
+    """Count NJ Transit stops (bus) or stations (rail, light rail) in a municipality or the county."""
+    if mode not in MODES:
+        raise ToolError(f"mode must be one of {list(MODES)}")
+    s = store.stops()
+    if not places.is_county(place):
+        _, name = _place_row(store.decennial(), place)
+        s = s[s["municipality"] == name]
+    else:
+        name = "Essex County"
+    if MODES[mode]:
+        s = s[s["mode"].isin(MODES[mode])]
+    if mode in ("rail", "light_rail", "train"):
+        keys = sorted({places._station_key(n) for n in s["stop_name"]})
+        count = len(keys)
+        noun = {"rail": "NJ Transit commuter rail stations", "light_rail": "Newark Light Rail stations",
+                "train": "rail and light rail stations"}[mode]
+        listing = sorted({n.title() for n in s["stop_name"]})
+        text = f"{name} has {count} {noun}" + (f": {', '.join(listing)}." if count and count <= 12 else ".")
+    else:
+        count = int(s["stop_id"].nunique())
+        noun = "NJ Transit bus stops" if mode == "bus" else "NJ Transit stops (bus, rail and light rail)"
+        text = f"{name} has {count:,} {noun} in the GTFS schedule."
+        if mode == "bus":
+            text += f" They are served by {len({r for rs in s['routes'].dropna() for r in rs.split(';')})} routes."
+    return ToolResult(text=text, value=count, datasets=["nj_transit_stops"],
+                      steps=[f"Filtered NJ Transit GTFS stops to {name}", f"Counted {mode} stops/stations"],
+                      uncertainty="Static schedule snapshot; each direction of a bus stop can be a separate stop ID.",
+                      map={"points": s[["lat", "lon", "stop_name", "mode"]].head(3000).to_dict("records"),
+                           "munis": [name] if name != "Essex County" else []})
+
+
+def transit_coverage(place: str, mode: str = "any", radius_mi: float = 0.25, group: str = "all") -> ToolResult:
+    """Share of a town's residents living within radius_mi of any stop of the given mode."""
+    if mode not in MODES:
+        raise ToolError(f"mode must be one of {list(MODES)}")
+    if group not in GROUPS:
+        raise ToolError(f"group must be one of {list(GROUPS)}")
+    r = float(radius_mi)
+    if not 0 < r <= 5:
+        raise ToolError("radius_mi must be between 0 and 5 miles")
+    b = store.blocks()
+    s = store.stops()
+    if MODES[mode]:
+        s = s[s["mode"].isin(MODES[mode])]
+    if places.is_county(place):
+        name = "Essex County"
+        bb = b
+    else:
+        _, name = _place_row(store.decennial(), place)
+        bb = b[b["municipality"] == name]
+    col, glabel = GROUPS[group]
+    # nearest-stop distance per block (stops anywhere in the county, so border blocks count)
+    slat, slon = s["lat"].to_numpy(), s["lon"].to_numpy()
+    near = np.zeros(len(bb), dtype=bool)
+    blat, blon = bb["lat"].to_numpy(), bb["lon"].to_numpy()
+    for i in range(0, len(bb), 500):
+        dd = haversine_miles(blat[i:i + 500, None], blon[i:i + 500, None], slat[None, :], slon[None, :])
+        near[i:i + 500] = (dd <= r).any(axis=1)
+    covered = float(bb.loc[near, col].sum())
+    total = float(bb[col].sum())
+    pct = 100 * covered / total if total else float("nan")
+    mname = {"any": "any transit stop", "bus": "a bus stop", "rail": "a commuter rail station",
+             "light_rail": "a light rail station", "train": "a rail or light rail station"}[mode]
+    text = (f"About {pct:.1f}% of {name}'s {glabel} ({covered:,.0f} of {total:,.0f}) live within {r:g} miles of {mname}.")
+    unc = "Uses 2020 block interior points and straight-line distance (not walking distance); stops outside Essex are not included."
+    if group != "all":
+        unc = "Age group counts are modelled from tract ACS shares. " + unc
+    return ToolResult(text=text, value=round(pct, 2), unit="%", datasets=sorted({"census_blocks_2020", "nj_transit_stops"} | (
+        {"acs_tracts"} if group != "all" else set())),
+        steps=[f"Selected 2020 blocks in {name}", f"Found blocks within {r:g} mi (straight line) of {mode} stops",
+               f"Divided covered {glabel} by total"], uncertainty=unc, table=[{"covered": covered, "total": total}],
+        map={"munis": [name] if name != "Essex County" else [],
+             "points": s[["lat", "lon", "stop_name", "mode"]].head(3000).to_dict("records")})
+
+
+DATAFRAMES = {
+    "acs_tracts": lambda: _with_pcts(store.acs("tract")),
+    "acs_municipalities": lambda: _with_pcts(store.acs("municipality")),
+    "decennial_municipalities": store.decennial,
+    "nj_transit_stops": store.stops,
+}
+OPS = {"<": lambda a, b: a < b, "<=": lambda a, b: a <= b, ">": lambda a, b: a > b, ">=": lambda a, b: a >= b,
+       "==": lambda a, b: a == b, "!=": lambda a, b: a != b, "contains": lambda a, b: a.astype(str).str.contains(str(b), case=False)}
+
+
+def _with_pcts(df: pd.DataFrame) -> pd.DataFrame:
+    df = df.copy()
+    for name, m in MEASURES.items():
+        if m.denominator:
+            df["pct_" + name] = 100 * df[m.column] / df[m.denominator].where(df[m.denominator] > 0)
+    return df
+
+
+def dataframe_query(dataset: str, filters: list[dict] | None = None, agg: str = "count", column: str | None = None,
+                    group_by: str | None = None) -> ToolResult:
+    """Filter a table and aggregate: count rows, or sum/mean/median/min/max of a column."""
+    if dataset not in DATAFRAMES:
+        raise ToolError(f"dataset must be one of {list(DATAFRAMES)}")
+    df = DATAFRAMES[dataset]()
+    steps = [f"Loaded {dataset} ({len(df)} rows)"]
+    for f in filters or []:
+        c, op, v = f.get("column"), f.get("op", "=="), f.get("value")
+        if c not in df.columns:
+            raise ToolError(f"Unknown column {c!r} in {dataset}. Columns include: {', '.join(list(df.columns)[:40])}")
+        if op not in OPS:
+            raise ToolError(f"op must be one of {list(OPS)}")
+        if op != "contains" and isinstance(v, str):
+            try:
+                v = float(v)
+            except ValueError:
+                pass
+        df = df[OPS[op](df[c], v).fillna(False)]
+        steps.append(f"Kept rows where {c} {op} {v} ({len(df)} left)")
+    if agg not in ("count", "sum", "mean", "median", "min", "max"):
+        raise ToolError("agg must be count, sum, mean, median, min or max")
+    if agg != "count" and (column is None or column not in df.columns):
+        raise ToolError(f"agg {agg} needs a valid column")
+    if group_by:
+        if group_by not in df.columns:
+            raise ToolError(f"Unknown group_by column {group_by!r}")
+        g = df.groupby(group_by)
+        res = g.size() if agg == "count" else getattr(g[column], agg)()
+        res = res.sort_values(ascending=False)
+        text = "Results:\n" + "\n".join(f"{k}: {v:,.2f}" for k, v in res.head(25).items())
+        return ToolResult(text=text, value=res.round(4).to_dict(), datasets=[dataset],
+                          steps=steps + [f"Grouped by {group_by} and computed {agg}"],
+                          uncertainty="Computed on survey estimates; margins of error are not propagated through filters."
+                          if dataset.startswith("acs") else "")
+    val = float(len(df)) if agg == "count" else float(getattr(df[column], agg)())
+    noun = {"acs_tracts": "census tracts", "acs_municipalities": "municipalities",
+            "decennial_municipalities": "municipalities", "nj_transit_stops": "transit stops"}[dataset]
+    text = (f"{int(val)} {noun} in Essex County match." if agg == "count" else f"The {agg} of {column} is {val:,.2f}.")
+    return ToolResult(text=text, value=round(val, 4), datasets=[dataset], steps=steps + [f"Computed {agg}"],
+                      uncertainty="Computed on survey estimates; margins of error are not propagated through filters."
+                      if dataset.startswith("acs") else "")
+
+
+TOOLS = {
+    "acs_lookup": acs_lookup,
+    "decennial_lookup": decennial_lookup,
+    "rank_municipalities": rank_municipalities,
+    "compare_places": compare_places,
+    "population_near": population_near,
+    "transit_stops": transit_stops,
+    "transit_coverage": transit_coverage,
+    "dataframe_query": dataframe_query,
+}
+TOOL_CATEGORY = {
+    "acs_lookup": "lookup", "decennial_lookup": "lookup", "rank_municipalities": "comparison",
+    "compare_places": "comparison", "population_near": "spatial", "transit_stops": "spatial",
+    "transit_coverage": "spatial", "dataframe_query": "comparison",
+}
+
+
+def run_tool(name: str, args: dict) -> ToolResult:
+    if name not in TOOLS:
+        raise ToolError(f"Unknown tool {name!r}")
+    args = dict(args or {})
+    if name == "compare_places" and "places" in args:
+        args["places_"] = args.pop("places")
+    import inspect
+    sig = inspect.signature(TOOLS[name])
+    clean = {k: v for k, v in args.items() if k in sig.parameters and v is not None}
+    try:
+        return TOOLS[name](**clean)
+    except ToolError:
+        raise
+    except TypeError as e:
+        raise ToolError(f"Bad arguments for {name}: {e}")

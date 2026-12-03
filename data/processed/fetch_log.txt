@@ -1,0 +1,7 @@
+[03:15:37] == step acs
+[03:15:37] ACS 2024: requesting 96 variables
+[03:15:38] ACS 2024 via API failed: Expecting value: line 1 column 1 (char 0)
+[03:15:38] ACS 2024: streaming 17 summary-file tables
+[03:15:51]   wrote acs_municipalities.csv: 22 rows
+[03:15:51]   wrote acs_tracts.csv: 211 rows
+[03:15:52]   wrote acs_county.csv: 1 rows

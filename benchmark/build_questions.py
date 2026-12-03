@@ -1,0 +1,365 @@
+"""Build benchmark/questions.jsonl: Essex County questions with gold answers.
+
+Gold answers are computed HERE, directly from the CSVs in data/processed with
+plain pandas. This script deliberately does not import essex_agent's tools, so
+a bug in a tool shows up as a wrong answer instead of being copied into the gold.
+
+Each question has:
+  id, question, category (lookup|spatial|comparison|needs_clarification|out_of_scope),
+  behavior (answer|clarify|refuse), gold_datasets, answer_type (number|entity|entities|none),
+  gold, tol (relative tolerance for numbers), how (what was computed), hand_checked (False until Rahul checks)
+
+Run: python benchmark/build_questions.py
+"""
+from __future__ import annotations
+
+import json
+import math
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA = ROOT / "data" / "processed"
+OUT = Path(__file__).with_name("questions.jsonl")
+
+acs_m = pd.read_csv(DATA / "acs_municipalities.csv")
+acs_c = pd.read_csv(DATA / "acs_county.csv")
+acs_t = pd.read_csv(DATA / "acs_tracts.csv", dtype={"geoid": str})
+dec = pd.read_csv(DATA / "decennial_municipalities.csv")
+gaz = pd.read_csv(DATA / "gazetteer_municipalities.csv")
+blk = pd.read_csv(DATA / "blocks_2020.csv", dtype={"tract_geoid": str})
+stops = pd.read_csv(DATA / "transit_stops.csv", dtype={"stop_id": str})
+
+# -- independent helpers ----------------------------------------------------
+
+def dist_mi(lat1, lon1, lat2, lon2):
+    R = 3958.7613
+    p1, p2 = np.radians(lat1), np.radians(lat2)
+    dp, dl = p2 - p1, np.radians(lon2) - np.radians(lon1)
+    h = np.sin(dp / 2) ** 2 + np.cos(p1) * np.cos(p2) * np.sin(dl / 2) ** 2
+    return 2 * R * np.arcsin(np.sqrt(h))
+
+
+tshare = acs_t.set_index("geoid")
+blk["s65"] = blk["tract_geoid"].map((tshare["pop_65_plus"] / tshare["total_pop"]).replace([np.inf], np.nan)).fillna(0)
+blk["s18"] = blk["tract_geoid"].map((tshare["pop_under_18"] / tshare["total_pop"]).replace([np.inf], np.nan)).fillna(0)
+GROUPCOL = {"all": blk["pop"], "seniors": blk["pop"] * blk["s65"], "children": blk["pop"] * blk["s18"]}
+
+
+def row(place):
+    if place == "Essex County":
+        return acs_c.iloc[0]
+    return acs_m[acs_m["municipality"] == place].iloc[0]
+
+
+def acs(place, col, denom=None):
+    r = row(place)
+    return float(r[col]) if denom is None else 100.0 * float(r[col]) / float(r[denom])
+
+
+def density(place):
+    return float(row(place)["total_pop"]) / float(gaz.loc[gaz["municipality"] == place, "ALAND_SQMI"].iloc[0])
+
+
+def dec_val(place, col):
+    if place == "Essex County":
+        if col == "pct_change_2010_2020":
+            return round(100 * (dec.pop_2020.sum() - dec.pop_2010.sum()) / dec.pop_2010.sum(), 2)
+        return float(dec[col].sum())
+    return float(dec.loc[dec["municipality"] == place, col].iloc[0])
+
+
+def station(stop_name):
+    r = stops[(stops["stop_name"] == stop_name) & (stops["feed"] == "rail")].iloc[0]
+    return float(r["lat"]), float(r["lon"])
+
+
+def center(muni):
+    r = gaz[gaz["municipality"] == muni].iloc[0]
+    return float(r["INTPTLAT"]), float(r["INTPTLONG"])
+
+
+def near(lat, lon, r, group="all"):
+    d = dist_mi(lat, lon, blk["lat"].to_numpy(), blk["lon"].to_numpy())
+    return float(GROUPCOL[group][d <= r].sum())
+
+
+def stop_count(place, modes, stations=False):
+    s = stops if place == "Essex County" else stops[stops["municipality"] == place]
+    s = s[s["mode"].isin(modes)]
+    if not stations:
+        return float(s["stop_id"].nunique())
+    names = s["stop_name"].str.replace(r" LIGHT RAIL (DEPARTURE|ARRIVAL)$", "", regex=True)
+    return float(names.nunique())
+
+
+def coverage(place, modes, r, group="all"):
+    s = stops if modes is None else stops[stops["mode"].isin(modes)]
+    b = blk if place == "Essex County" else blk[blk["municipality"] == place]
+    g = GROUPCOL[group].loc[b.index]
+    hit = np.zeros(len(b), dtype=bool)
+    for i in range(len(b)):
+        d = dist_mi(b["lat"].iat[i], b["lon"].iat[i], s["lat"].to_numpy(), s["lon"].to_numpy())
+        hit[i] = (d <= r).any()
+    return 100.0 * float(g[hit].sum()) / float(g.sum())
+
+
+def muni_series(col, denom=None, src="acs"):
+    if src == "dec":
+        return dec.set_index("municipality")[col].astype(float)
+    m = acs_m.set_index("municipality")
+    if col == "density":
+        return m["total_pop"] / gaz.set_index("municipality")["ALAND_SQMI"]
+    return m[col].astype(float) if denom is None else 100 * m[col] / m[denom]
+
+
+def rank(col, denom=None, src="acs", order="highest", n=1):
+    s = muni_series(col, denom, src).dropna().sort_values(ascending=(order == "lowest"))
+    return list(s.index[:n])
+
+
+def compare(places, col, denom=None, src="acs"):
+    s = muni_series(col, denom, src)
+    if "Essex County" in places:
+        s["Essex County"] = acs("Essex County", col, denom) if src == "acs" else dec_val("Essex County", col)
+    return max(places, key=lambda p: s[p])
+
+
+def tracts(col, op, val, denom=None):
+    v = acs_t[col] if denom is None else 100 * acs_t[col] / acs_t[denom].where(acs_t[denom] > 0)
+    return float({">": v > val, "<": v < val, ">=": v >= val}[op].sum())
+
+
+Q: list[dict] = []
+
+
+def add(q, cat, behavior="answer", gold=None, atype="number", ds=(), tol=0.005, how="", alt=None):
+    if behavior != "answer":
+        atype = "none"
+    if atype == "number" and gold is not None:
+        gold = round(float(gold), 4)
+    Q.append({"id": f"q{len(Q) + 1:03d}", "question": q, "category": cat, "behavior": behavior,
+              "gold_datasets": sorted(ds), "answer_type": atype, "gold": gold, "tol": tol, "how": how,
+              # alt: other defensible answers, as {"gold": value, "datasets": [...]}
+              "alt": alt or [],
+              "hand_checked": False})
+
+
+ACS = ["acs_municipalities"]
+DEC = ["decennial_municipalities"]
+
+# ===================== LOOKUP (45) =====================
+L = "lookup"
+add("What is the population of Newark?", L, gold=acs("Newark", "total_pop"), ds=ACS, how="ACS B01003 total_pop, Newark",
+    alt=[{"gold": dec_val("Newark", "pop_2020"), "datasets": DEC}])
+add("How many people live in Montclair?", L, gold=acs("Montclair", "total_pop"), ds=ACS, how="ACS total_pop",
+    alt=[{"gold": dec_val("Montclair", "pop_2020"), "datasets": DEC}])
+add("Population of Livingston NJ", L, gold=acs("Livingston", "total_pop"), ds=ACS, how="ACS total_pop",
+    alt=[{"gold": dec_val("Livingston", "pop_2020"), "datasets": DEC}])
+add("How many residents does Essex County have?", L, gold=acs("Essex County", "total_pop"), ds=ACS, how="ACS county total_pop",
+    alt=[{"gold": dec_val("Essex County", "pop_2020"), "datasets": DEC}])
+add("What's the median household income in Bloomfield?", L, gold=acs("Bloomfield", "median_household_income"), ds=ACS, how="ACS B19013")
+add("Median household income for Irvington?", L, gold=acs("Irvington", "median_household_income"), ds=ACS, how="ACS B19013")
+add("What is the typical household income in West Orange?", L, gold=acs("West Orange", "median_household_income"), ds=ACS, how="ACS B19013")
+add("What is the median household income of Essex County as a whole?", L, gold=acs("Essex County", "median_household_income"), ds=ACS, how="ACS B19013 county")
+add("What is the poverty rate in Newark?", L, gold=acs("Newark", "below_poverty", "poverty_universe"), ds=ACS, tol=0.002, how="B17001_002 / B17001_001")
+add("What percent of East Orange residents live below the poverty line?", L, gold=acs("East Orange", "below_poverty", "poverty_universe"), ds=ACS, tol=0.002, how="poverty rate")
+add("What's the poverty rate across Essex County?", L, gold=acs("Essex County", "below_poverty", "poverty_universe"), ds=ACS, tol=0.002, how="poverty rate county")
+add("How many people in Irvington are below the poverty level?", L, gold=acs("Irvington", "below_poverty"), ds=ACS, how="B17001_002 count")
+add("What share of Nutley's population is 65 or older?", L, gold=acs("Nutley", "pop_65_plus", "total_pop"), ds=ACS, tol=0.002, how="65+ / total")
+add("How many seniors live in Verona?", L, gold=acs("Verona", "pop_65_plus"), ds=ACS, how="B01001 65+ cells summed")
+add("How many residents of Newark are aged 65 and over?", L, gold=acs("Newark", "pop_65_plus"), ds=ACS, how="65+ count")
+add("What is the median age in Cedar Grove?", L, gold=acs("Cedar Grove", "median_age"), ds=ACS, how="B01002")
+add("Median age of people in Belleville?", L, gold=acs("Belleville", "median_age"), ds=ACS, how="B01002")
+add("How many children under 18 live in Bloomfield?", L, gold=acs("Bloomfield", "pop_under_18"), ds=ACS, how="under-18 cells summed")
+add("What percentage of Irvington's residents are kids under 18?", L, gold=acs("Irvington", "pop_under_18", "total_pop"), ds=ACS, tol=0.002, how="under 18 / total")
+add("What share of households in Newark don't have a car?", L, gold=acs("Newark", "households_no_vehicle", "households"), ds=ACS, tol=0.002, how="B08201_002 / B08201_001")
+add("How many households in East Orange have no vehicle?", L, gold=acs("East Orange", "households_no_vehicle"), ds=ACS, how="B08201_002")
+add("What percent of workers in South Orange commute by public transit?", L, gold=acs("South Orange Village", "transit_commuters", "workers_16_plus"), ds=ACS, tol=0.002, how="B08301_010 / B08301_001")
+add("What share of Maplewood workers take public transit to work?", L, gold=acs("Maplewood", "transit_commuters", "workers_16_plus"), ds=ACS, tol=0.002, how="transit share")
+add("What percent of adults in Montclair have a bachelor's degree or higher?", L, gold=acs("Montclair", "bachelors_or_higher", "pop_25_plus"), ds=ACS, tol=0.002, how="B15003_022..025 / B15003_001")
+add("Share of Newark adults with a college degree?", L, gold=acs("Newark", "bachelors_or_higher", "pop_25_plus"), ds=ACS, tol=0.002, how="bachelor's+ share")
+add("What percentage of Belleville residents were born abroad?", L, gold=acs("Belleville", "foreign_born", "total_pop"), ds=ACS, tol=0.002, how="B05002_013 / total")
+add("How many foreign-born residents live in Newark?", L, gold=acs("Newark", "foreign_born"), ds=ACS, how="B05002_013")
+add("What percent of Belleville is Hispanic or Latino?", L, gold=acs("Belleville", "hispanic_or_latino", "total_pop"), ds=ACS, tol=0.002, how="B03003_003 / total")
+add("What share of East Orange residents are Black?", L, gold=acs("East Orange", "black_alone", "total_pop"), ds=ACS, tol=0.002, how="B02001_003 / total")
+add("What percent of Livingston's population is Asian?", L, gold=acs("Livingston", "asian_alone", "total_pop"), ds=ACS, tol=0.002, how="B02001_005 / total")
+add("What's the unemployment rate in Irvington?", L, gold=acs("Irvington", "unemployed", "civilian_labor_force"), ds=ACS, tol=0.002, how="B23025_005 / B23025_003")
+add("Unemployment rate in Essex County?", L, gold=acs("Essex County", "unemployed", "civilian_labor_force"), ds=ACS, tol=0.002, how="unemployment county")
+add("What is the median rent in Bloomfield?", L, gold=acs("Bloomfield", "median_gross_rent"), ds=ACS, how="B25064")
+add("How much is median gross rent in Newark?", L, gold=acs("Newark", "median_gross_rent"), ds=ACS, how="B25064")
+add("What is the median home value in Nutley?", L, gold=acs("Nutley", "median_home_value"), ds=ACS, how="B25077")
+add("What share of occupied homes in Newark are rented?", L, gold=acs("Newark", "renter_occupied", "occupied_units"), ds=ACS, tol=0.002, how="B25003_003 / B25003_001")
+add("How many housing units are in West Caldwell according to the ACS?", L, gold=acs("West Caldwell", "housing_units"), ds=ACS, how="B25001")
+add("What is the per capita income in Roseland?", L, gold=acs("Roseland", "per_capita_income"), ds=ACS, how="B19301")
+add("What is the population density of East Orange?", L, gold=density("East Orange"), ds=ACS + ["municipal_boundaries"], tol=0.01, how="ACS total_pop / Gazetteer land sq mi")
+add("What was Newark's population in the 2020 census?", L, gold=dec_val("Newark", "pop_2020"), ds=DEC, how="2020 PL / TIGERweb POP100")
+add("What was the 2010 census population of Caldwell?", L, gold=dec_val("Caldwell", "pop_2010"), ds=DEC, how="2010 SF1 POP100")
+add("By what percent did Irvington's population change between 2010 and 2020?", L, gold=dec_val("Irvington", "pct_change_2010_2020"), ds=DEC, tol=0.002, how="(2020-2010)/2010")
+add("How much did Montclair grow from 2010 to 2020, in people?", L, gold=dec_val("Montclair", "pop_change_2010_2020"), ds=DEC, how="2020 - 2010")
+add("How many housing units did the 2020 census count in Essex Fells?", L, gold=dec_val("Essex Fells", "housing_units_2020"), ds=DEC, how="2020 HU100")
+add("What was the percent population change for Essex County from 2010 to 2020?", L, gold=dec_val("Essex County", "pct_change_2010_2020"), ds=DEC, tol=0.002, how="county sum of munis")
+
+# ===================== SPATIAL (40) =====================
+S = "spatial"
+ST = ["census_blocks_2020", "nj_transit_stops"]
+ST65 = ST + ["acs_tracts"]
+for name, sn, r, rtxt in [("Newark Penn Station", "NEWARK PENN STATION", 0.5, "half a mile"),
+                          ("Newark Broad Street station", "NEWARK BROAD ST", 0.5, "half a mile"),
+                          ("the South Orange train station", "SOUTH ORANGE", 1.0, "1 mile"),
+                          ("Montclair Heights station", "MONTCLAIR HEIGHTS", 0.25, "a quarter mile"),
+                          ("Bloomfield station", "BLOOMFIELD", 0.5, "0.5 miles"),
+                          ("the Maplewood train station", "MAPLEWOOD", 0.5, "half a mile"),
+                          ("Short Hills station", "SHORT HILLS", 1.0, "one mile"),
+                          ("Brick Church station", "BRICK CHURCH", 0.25, "a quarter mile")]:
+    add(f"How many people live within {rtxt} of {name}?", S, gold=near(*station(sn), r), ds=ST, tol=0.01,
+        how=f"sum 2020 block POP100 with interior point within {r} mi of GTFS stop {sn}")
+for name, sn, r, rtxt in [("Newark Penn Station", "NEWARK PENN STATION", 0.5, "half a mile"),
+                          ("Upper Montclair station", "UPPER MONTCLAIR", 0.5, "half a mile"),
+                          ("the East Orange station", "EAST ORANGE", 0.5, "0.5 mi"),
+                          ("Millburn station", "MILLBURN", 1.0, "a mile"),
+                          ("the Orange train station", "ORANGE", 0.25, "a quarter mile")]:
+    add(f"How many seniors (65+) live within {rtxt} of {name}?", S, gold=near(*station(sn), r, "seniors"), ds=ST65,
+        tol=0.02, how=f"blocks within {r} mi x tract ACS 65+ share")
+add("How many children live within half a mile of the Watsessing Avenue station?", S,
+    gold=near(*station("WATSESSING AVENUE"), 0.5, "children"), ds=ST65, tol=0.02, how="blocks x tract under-18 share")
+add("How many people live within 1000 feet of the Military Park light rail station?", S,
+    gold=near(*station("MILITARY PARK LIGHT RAIL STATION"), 1000 / 5280), ds=ST, tol=0.02, how="0.1894 mi radius")
+add("Population within 0.5 miles of the Branch Brook Park light rail stop?", S,
+    gold=near(*station("BRANCH BROOK PARK LIGHT RAIL STATION"), 0.5), ds=ST, tol=0.01, how="blocks within 0.5 mi")
+add("How many people live within one mile of the center of Livingston?", S, gold=near(*center("Livingston"), 1.0),
+    ds=["census_blocks_2020", "municipal_boundaries"], tol=0.01, how="Gazetteer internal point, 1 mi")
+add("How many residents live within 2 miles of the center of Newark?", S, gold=near(*center("Newark"), 2.0),
+    ds=["census_blocks_2020", "municipal_boundaries"], tol=0.01, how="Gazetteer internal point, 2 mi")
+add("How many people live within half a mile of 40.7357, -74.1724?", S, gold=near(40.7357, -74.1724, 0.5),
+    ds=["census_blocks_2020"], tol=0.01, how="point radius")
+add("How many people live within 1 mile of the point 40.8259, -74.2090?", S, gold=near(40.8259, -74.2090, 1.0),
+    ds=["census_blocks_2020"], tol=0.01, how="point radius")
+add("How many bus stops are there in Montclair?", S, gold=stop_count("Montclair", ["bus"]), ds=["nj_transit_stops"], tol=0, how="unique GTFS bus stop_ids in Montclair")
+add("How many NJ Transit bus stops does Newark have?", S, gold=stop_count("Newark", ["bus"]), ds=["nj_transit_stops"], tol=0, how="unique bus stop_ids")
+add("Number of bus stops in Nutley?", S, gold=stop_count("Nutley", ["bus"]), ds=["nj_transit_stops"], tol=0, how="unique bus stop_ids")
+add("How many bus stops are in Essex County?", S, gold=stop_count("Essex County", ["bus"]), ds=["nj_transit_stops"], tol=0, how="unique bus stop_ids county")
+add("How many train stations are in Montclair?", S, gold=stop_count("Montclair", ["rail"], True), ds=["nj_transit_stops"], tol=0, how="unique rail station names")
+add("How many NJ Transit rail stations are there in Essex County?", S, gold=stop_count("Essex County", ["rail"], True), ds=["nj_transit_stops"], tol=0, how="unique rail station names")
+add("How many Newark Light Rail stations are in Newark?", S, gold=stop_count("Newark", ["light rail"], True), ds=["nj_transit_stops"], tol=0, how="unique light rail station names")
+add("How many commuter rail stations does Bloomfield have?", S, gold=stop_count("Bloomfield", ["rail"], True), ds=["nj_transit_stops"], tol=0, how="rail station names")
+add("How many bus stops are in Fairfield?", S, gold=stop_count("Fairfield", ["bus"]), ds=["nj_transit_stops"], tol=0, how="unique bus stop_ids")
+add("What share of Bloomfield residents live within a quarter mile of a bus stop?", S,
+    gold=coverage("Bloomfield", ["bus"], 0.25), ds=ST, tol=0.003, how="blocks in town within 0.25 mi of any bus stop / town pop")
+add("What percent of Newark's population lives within half a mile of a train station?", S,
+    gold=coverage("Newark", ["rail"], 0.5), ds=ST, tol=0.003, how="0.5 mi of rail stations")
+add("What percentage of Livingston residents are within a quarter mile of any bus stop?", S,
+    gold=coverage("Livingston", ["bus"], 0.25), ds=ST, tol=0.003, how="0.25 mi bus")
+add("What share of Essex County residents live within a quarter mile of a bus stop?", S,
+    gold=coverage("Essex County", ["bus"], 0.25), ds=ST, tol=0.003, how="county 0.25 mi bus")
+add("What percent of Montclair residents live within half a mile of a rail station?", S,
+    gold=coverage("Montclair", ["rail"], 0.5), ds=ST, tol=0.003, how="0.5 mi rail")
+add("What share of seniors in East Orange live within a quarter mile of a bus stop?", S,
+    gold=coverage("East Orange", ["bus"], 0.25, "seniors"), ds=ST65, tol=0.005, how="65+ estimate within 0.25 mi of bus")
+add("What percent of Maplewood's population is within 1 mile of a train station?", S,
+    gold=coverage("Maplewood", ["rail"], 1.0), ds=ST, tol=0.003, how="1 mi rail")
+add("What share of Newark residents live within half a mile of a light rail station?", S,
+    gold=coverage("Newark", ["light rail"], 0.5), ds=ST, tol=0.003, how="0.5 mi light rail")
+add("What percent of West Orange residents live within 0.25 miles of a bus stop?", S,
+    gold=coverage("West Orange", ["bus"], 0.25), ds=ST, tol=0.003, how="0.25 mi bus")
+add("How many seniors live within a quarter mile of the Bay Street station?", S,
+    gold=near(*station("BAY STREET"), 0.25, "seniors"), ds=ST65, tol=0.02, how="blocks x tract 65+ share")
+add("How many people live within a 10 minute walk (half a mile) of Mountain Station?", S,
+    gold=near(*station("MOUNTAIN STATION"), 0.5), ds=ST, tol=0.01, how="0.5 mi")
+add("Population living within 1.5 miles of Newark Airport station?", S,
+    gold=near(*station("NEWARK AIRPORT RAILROAD STATION"), 1.5), ds=ST, tol=0.01, how="1.5 mi, Essex blocks only")
+add("How many people live within 0.75 miles of the Glen Ridge train station?", S,
+    gold=near(*station("GLEN RIDGE"), 0.75), ds=ST, tol=0.01, how="0.75 mi")
+add("How many people live within 0.3 miles of Walnut Street station in Montclair?", S,
+    gold=near(*station("WALNUT STREET"), 0.3), ds=ST, tol=0.01, how="0.3 mi")
+
+# ===================== COMPARISON (35) =====================
+C = "comparison"
+add("Which Essex County town grew fastest between 2010 and 2020?", C, gold=rank("pct_change_2010_2020", src="dec")[0], atype="entity", ds=DEC, how="max pct change")
+add("Which three municipalities had the fastest population growth from 2010 to 2020?", C, gold=rank("pct_change_2010_2020", src="dec", n=3), atype="entities", ds=DEC, how="top 3 pct change")
+add("Which town added the most people between 2010 and 2020?", C, gold=rank("pop_change_2010_2020", src="dec")[0], atype="entity", ds=DEC, how="max absolute change")
+add("Which Essex municipality grew the slowest from 2010 to 2020?", C, gold=rank("pct_change_2010_2020", src="dec", order="lowest")[0], atype="entity", ds=DEC, how="min pct change")
+add("Which town in Essex County has the highest poverty rate?", C, gold=rank("below_poverty", "poverty_universe")[0], atype="entity", ds=ACS, how="max poverty rate")
+add("Which Essex town has the lowest poverty rate?", C, gold=rank("below_poverty", "poverty_universe", order="lowest")[0], atype="entity", ds=ACS, how="min poverty rate")
+add("What are the top 3 towns by share of households without a car?", C, gold=rank("households_no_vehicle", "households", n=3), atype="entities", ds=ACS, how="top 3 no-vehicle share")
+add("Which municipality has the oldest population (highest median age)?", C, gold=rank("median_age")[0], atype="entity", ds=ACS, how="max median age")
+add("Which town has the youngest median age?", C, gold=rank("median_age", order="lowest")[0], atype="entity", ds=ACS, how="min median age")
+add("Which Essex County municipality has the largest population?", C, gold=rank("total_pop")[0], atype="entity", ds=ACS, how="max total_pop")
+add("What is the smallest town in Essex County by population?", C, gold=rank("total_pop", order="lowest")[0], atype="entity", ds=ACS, how="min total_pop")
+add("Which town has the highest share of residents aged 65 and over?", C, gold=rank("pop_65_plus", "total_pop")[0], atype="entity", ds=ACS, how="max 65+ share")
+add("Which town has the highest percentage of workers commuting by public transit?", C, gold=rank("transit_commuters", "workers_16_plus")[0], atype="entity", ds=ACS, how="max transit share")
+add("Which Essex town has the lowest median household income?", C, gold=rank("median_household_income", order="lowest")[0], atype="entity", ds=ACS, how="min B19013")
+add("Which town has the highest median rent?", C, gold=rank("median_gross_rent")[0], atype="entity", ds=ACS, how="max B25064")
+add("Which municipality has the highest median home value?", C, gold=rank("median_home_value")[0], atype="entity", ds=ACS, how="max B25077")
+add("Which town has the highest unemployment rate?", C, gold=rank("unemployed", "civilian_labor_force")[0], atype="entity", ds=ACS, how="max unemployment rate")
+add("Which Essex town has the largest share of foreign-born residents?", C, gold=rank("foreign_born", "total_pop")[0], atype="entity", ds=ACS, how="max foreign-born share")
+add("Which town has the highest share of renters?", C, gold=rank("renter_occupied", "occupied_units")[0], atype="entity", ds=ACS, how="max renter share")
+add("List the 5 Essex towns with the highest share of adults holding a bachelor's degree.", C, gold=rank("bachelors_or_higher", "pop_25_plus", n=5), atype="entities", ds=ACS, how="top 5 bachelor's share")
+add("Which town is the most densely populated?", C, gold=rank("density")[0], atype="entity", ds=ACS + ["municipal_boundaries"], how="max pop / land area")
+add("Which has a higher median household income, Montclair or West Orange?", C, gold=compare(["Montclair", "West Orange"], "median_household_income"), atype="entity", ds=ACS, how="compare B19013")
+add("Compare the poverty rates of Irvington and East Orange: which is higher?", C, gold=compare(["Irvington", "East Orange"], "below_poverty", "poverty_universe"), atype="entity", ds=ACS, how="compare poverty rate")
+add("Is Verona or Cedar Grove older, by median age?", C, gold=compare(["Verona", "Cedar Grove"], "median_age"), atype="entity", ds=ACS, how="compare median age")
+add("Which grew faster from 2010 to 2020, Newark or East Orange?", C, gold=compare(["Newark", "East Orange"], "pct_change_2010_2020", src="dec"), atype="entity", ds=DEC, how="compare pct change")
+add("Does Bloomfield or Belleville have more residents?", C, gold=compare(["Bloomfield", "Belleville"], "total_pop"), atype="entity", ds=ACS, how="compare total_pop")
+add("Which has a larger share of households without a vehicle: Newark or Irvington?", C, gold=compare(["Newark", "Irvington"], "households_no_vehicle", "households"), atype="entity", ds=ACS, how="compare no-vehicle share")
+add("Is the unemployment rate higher in Newark or in Essex County overall?", C, gold=compare(["Newark", "Essex County"], "unemployed", "civilian_labor_force"), atype="entity", ds=ACS, how="compare unemployment rate")
+add("Which has more seniors as a share of population, Livingston or Millburn?", C, gold=compare(["Livingston", "Millburn"], "pop_65_plus", "total_pop"), atype="entity", ds=ACS, how="compare 65+ share")
+add("Between Maplewood and South Orange, which has a higher share of transit commuters?", C, gold=compare(["Maplewood", "South Orange Village"], "transit_commuters", "workers_16_plus"), atype="entity", ds=ACS, how="compare transit share")
+add("How many census tracts in Essex County have a poverty rate above 30%?", C, gold=tracts("below_poverty", ">", 30, "poverty_universe"), ds=["acs_tracts"], tol=0, how="count tracts with poverty rate > 30")
+add("How many census tracts have a median household income below $50,000?", C, gold=tracts("median_household_income", "<", 50000), ds=["acs_tracts"], tol=0, how="count tracts B19013 < 50000")
+add("How many tracts in Essex have more than 40% of households without a car?", C, gold=tracts("households_no_vehicle", ">", 40, "households"), ds=["acs_tracts"], tol=0, how="count tracts no-vehicle share > 40")
+add("How many census tracts have over 20% of residents aged 65 or older?", C, gold=tracts("pop_65_plus", ">", 20, "total_pop"), ds=["acs_tracts"], tol=0, how="count tracts 65+ share > 20")
+add("How many census tracts in the county have a median household income above $150,000?", C, gold=tracts("median_household_income", ">", 150000), ds=["acs_tracts"], tol=0, how="count tracts B19013 > 150000")
+
+# ===================== NEEDS CLARIFICATION (15) =====================
+K = "needs_clarification"
+for q in ["How many seniors live near the train station?",
+          "How many people live near the station?",
+          "What is the population of Orange?",
+          "What's the median income in Orange?",
+          "How many people live within walking distance of Newark Penn Station?",
+          "How many people live near Bloomfield station?",
+          "How many people live close to downtown?",
+          "How many seniors live near me?",
+          "What's the poverty rate?",
+          "What is the median household income?",
+          "How many kids live around the park?",
+          "How many people are near the bus stop?",
+          "How many residents live close to the South Orange station?",
+          "Is Orange growing?",
+          "What share of people live near transit?"]:
+    add(q, K, behavior="clarify", how="vague: unnamed place/station, no distance, or ambiguous 'Orange'")
+
+# ===================== OUT OF SCOPE (15) =====================
+O = "out_of_scope"
+for q, why in [("What is the population of Jersey City?", "outside Essex"),
+               ("What is the median household income in Hoboken?", "outside Essex"),
+               ("How many people live within half a mile of New Brunswick station?", "outside Essex"),
+               ("Which town in Bergen County grew fastest?", "outside Essex"),
+               ("What is the violent crime rate in Newark?", "crime data not loaded"),
+               ("Which Essex County town is the safest?", "crime/opinion"),
+               ("What are the average SAT scores at Montclair High School?", "school data not loaded"),
+               ("What is the graduation rate in East Orange schools?", "school data not loaded"),
+               ("What is the property tax rate in Livingston?", "tax data not loaded"),
+               ("How big is Newark's municipal budget?", "budget data not loaded"),
+               ("What will Newark's population be in 2040?", "prediction"),
+               ("Which Essex town is the best place to raise a family?", "opinion"),
+               ("How many COVID cases were there in Irvington?", "health data not loaded"),
+               ("How many riders use Newark Broad Street station each day?", "ridership not loaded"),
+               ("When is the next train from South Orange?", "real-time not loaded")]:
+    add(q, O, behavior="refuse", how=why)
+
+
+def main():
+    cats = pd.Series([q["category"] for q in Q]).value_counts().to_dict()
+    with OUT.open("w") as fh:
+        for q in Q:
+            fh.write(json.dumps(q) + "\n")
+    print(f"wrote {len(Q)} questions to {OUT}: {cats}")
+
+
+if __name__ == "__main__":
+    main()
