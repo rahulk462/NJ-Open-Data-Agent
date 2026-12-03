@@ -187,6 +187,18 @@ class Agent:
                           retrieved=[r["id"] for r in retrieved or []], seconds=time.time() - t0,
                           llm_calls=getattr(self.llm, "calls", 0) - calls0)
         ans = self.execute(q, plan, cat, retrieved)
+        if ans.action == "error" and self.config.backend != "rules" and ans.tool:
+            # one repair attempt: show the model the tool error
+            try:
+                fix = self.llm.complete_json(
+                    PLANNER_RULES, f"Q: {q}\n\nYour previous plan {json.dumps(plan)} failed with: {ans.error}\n"
+                    "Return a corrected plan.", PLAN_SCHEMA, max_tokens=250)
+                fix.setdefault("args", {})
+                ans2 = self.execute(q, fix, cat, retrieved)
+                ans2.steps = [f"First tool call failed ({ans.error[:120]}); the planner repaired it"] + ans2.steps
+                ans = ans2
+            except Exception:
+                pass
         ans.seconds = round(time.time() - t0, 2)
         ans.llm_calls = getattr(self.llm, "calls", 0) - calls0
         return ans

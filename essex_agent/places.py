@@ -119,6 +119,9 @@ def resolve_station(name: str | None) -> Station | None:
     if not name:
         return None
     st = stations()
+    for s_ in st.values():  # exact display name, e.g. from a previous answer
+        if norm(s_.name) == norm(name):
+            return s_
     n = norm(name)
     light = "light rail" in n
     n = re.sub(r"\b(nj transit|train|rail|railroad|light rail)\b", " ", n)

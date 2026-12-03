@@ -179,10 +179,11 @@ def acs_lookup(place: str, measure: str, stat: str = "count") -> ToolResult:
     val, moe, kind = acs_value(row, m, stat, muni)
     label = m.pct_label if stat == "percent" else m.label
     vintage = row.get("acs_vintage", "2020-2024 ACS 5-year")
-    topcoded = m.kind == "money_median" and val >= store.ACS_TOPCODE_INCOME
+    topcoded = m.kind == "money_median" and val >= store.ACS_TOPCODES.get(m.column, float("inf"))
     if topcoded:
-        text = f"The {label} in {name} is above $250,000 (the ACS top-code), so no exact figure or margin of error is published."
-        unc = "Top-coded at $250,000+."
+        cap = store.ACS_TOPCODES[m.column] - 1
+        text = f"The {label} in {name} is above ${cap:,} (the ACS top-code), so no exact figure or margin of error is published."
+        unc = f"Top-coded at ${cap:,}+."
     elif kind == "density":
         text = f"{name} has about {val:,.0f} people per square mile of land ({_fmt(row[m.column])} residents)."
         unc = f"Population margin of error ±{_fmt(row.get(m.column + '_moe') or 0)}; land area from the 2020 Gazetteer."
@@ -273,8 +274,9 @@ def rank_municipalities(measure: str, source: str = "acs", stat: str = "count", 
     top = df.head(n)
     names = top["municipality"].tolist()
     ties = []
-    if kind == "money_median":
-        ties = df.loc[df["value"] >= store.ACS_TOPCODE_INCOME, "municipality"].tolist()
+    if kind == "money_median" and source == "acs":
+        ties = df.loc[df["value"] >= store.ACS_TOPCODES.get(MEASURES[measure].column, float("inf")),
+                      "municipality"].tolist()
     lines = [f"{i + 1}. {r.municipality}: {_fmt(r.value, kind)}" + (f" (±{_fmt(r.moe, kind)})" if pd.notna(r.moe) else "")
              for i, r in top.iterrows()]
     word = "lowest" if asc else "highest"
@@ -289,7 +291,7 @@ def rank_municipalities(measure: str, source: str = "acs", stat: str = "count", 
             unc = (f"The gap between #{n} ({a.municipality}) and #{n + 1} ({b.municipality}) is {sig} at 90% "
                    f"confidence (z = {z:.2f}), so the ranking near the cut-off {'is solid' if z > Z90 else 'could change'}.")
     if len(ties) > 1 and not asc:
-        unc += f" Note: {', '.join(ties)} are all top-coded at $250,000+, so their order is unknown."
+        unc += f" Note: {', '.join(ties)} are all top-coded (ACS reports only a lower bound), so their order is unknown."
     return ToolResult(text=text, value=names if n > 1 else names[0], entities=names, unit=kind, datasets=ds,
                       steps=[f"Computed {label} for all 22 municipalities ({source.upper()})",
                              f"Sorted {word} first and took the top {n}"],

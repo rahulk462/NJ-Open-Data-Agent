@@ -49,6 +49,10 @@ class LocalLlama:
         self.name = name
         self.llm = Llama(model_path=str(path), n_ctx=n_ctx, n_threads=n_threads or os.cpu_count(),
                          verbose=False, seed=0)
+        # Keep KV states of earlier prompts so the long static system prompts of the
+        # classifier and the planner are both reused (prefix match), not re-evaluated.
+        from llama_cpp import LlamaRAMCache
+        self.llm.set_cache(LlamaRAMCache(capacity_bytes=3 << 30))
         self.calls = 0
 
     def complete_json(self, system: str, user: str, schema: dict | None = None, max_tokens: int = 300) -> dict:

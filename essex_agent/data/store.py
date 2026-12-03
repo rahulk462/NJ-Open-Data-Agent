@@ -9,8 +9,9 @@ import pandas as pd
 
 from essex_agent.config import DATA_DIR
 
-# Values at or above this are the ACS top-code ("250,000+") for incomes.
+# ACS medians at or above these values are top-codes ("250,000+" etc.), not real estimates.
 ACS_TOPCODE_INCOME = 250001
+ACS_TOPCODES = {"median_household_income": 250001, "median_gross_rent": 3501, "median_home_value": 2000001}
 
 
 def _path(name: str) -> Path:
