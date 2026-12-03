@@ -48,9 +48,7 @@ def compare(a: str, b: str, qs) -> str | None:
     only_a = sum(x and not y for x, y in zip(ca, cb))
     only_b = sum(y and not x for x, y in zip(ca, cb))
     p = mcnemar_p(only_a, only_b)
-    rel = (sum(wb) - sum(wa)) / sum(wb) * 100 if sum(wb) else 0.0
-    return (f"| {a} vs {b} | {sum(ca)} vs {sum(cb)} | {only_a} / {only_b} | {p:.3f} | {sum(wa)} vs {sum(wb)} "
-            f"({abs(rel):.0f}% {'fewer' if rel >= 0 else 'more'} with A) |")
+    return (f"| {a} vs {b} | {sum(ca)} vs {sum(cb)} | {only_a} / {only_b} | {p:.3f} | {sum(wa)} vs {sum(wb)} |")
 
 
 def main():
@@ -65,7 +63,8 @@ def main():
                 lines.append(r)
     pairs = [("qwen2.5-3b:full", "qwen2.5-1.5b:full"), ("rules", "qwen2.5-3b:full")]
     for m in models[2:]:
-        pairs += [(f"{m}:full", "qwen2.5-3b:full"), ("rules", f"{m}:full")]
+        pairs += [(f"{m}:no_ret", f"{m}:bare"), (f"{m}:full", "qwen2.5-3b:full"), ("rules", f"{m}:full"),
+                  ("rules", f"{m}:bare")]
     for a, b in pairs:
         r = compare(a, b, qs)
         if r:
