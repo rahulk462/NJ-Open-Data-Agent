@@ -2,7 +2,8 @@
 
 Run on 2026-12-03 in a 4-CPU cloud container with no GPU. Data snapshot: `data/processed/` (2020-2024 ACS
 5-year, 2010/2020 census, 2020 blocks, NJ Transit GTFS from the Mobility Database, December 2026).
-Gemini results are produced in a separate run and will be added to this file.
+Gemini (gemini-3.5-flash-lite, free tier) was run in a separate session; `full` and `no_cls` are complete.
+`no_ret` and `bare` were cut off by the free tier's daily quota and will be added when they finish.
 
 ## Setup
 
@@ -13,6 +14,8 @@ Gemini results are produced in a separate run and will be added to this file.
   Numbers must match within 0.5% (0.2% for rates, 1-2% for spatial sums, exact for counts).
 * **Configurations**
   * `rules`: the no-LLM keyword baseline.
+  * `gemini`: gemini-3.5-flash-lite through the free API tier (the full Flash models returned "high demand"
+    errors on the free tier that night), temperature 0, JSON output.
   * `qwen2.5-1.5b`, `qwen2.5-3b`: Qwen 2.5 Instruct, 4-bit GGUF, llama.cpp on CPU, temperature 0, output
     constrained to the plan's JSON schema. Four variants each:
     `full` = classification step + catalog retrieval, `no_cls` = no classification step,
@@ -36,6 +39,8 @@ Gemini results are produced in a separate run and will be added to this file.
 | qwen2.5-3b:no_cls | 77.1 | 78.9 | 64.2 | 65.4 | 80.0 | 20.0 | 22.2 | 8.9 | 3.3 | 12.9 |
 | qwen2.5-3b:no_ret | 78.4 | 73.2 | 67.5 | 68.6 | 80.0 | 20.0 | 19.0 | 9.8 | 3.3 | 8.7 |
 | qwen2.5-3b:bare | 81.7 | 80.5 | 66.7 | 68.6 | 83.3 | 13.3 | 20.9 | 4.9 | 5.2 | 8.0 |
+| gemini:full | 98.0 | 95.1 | 90.2 | 92.2 | 100.0 | 0.0 | 4.6 | 2.4 | 1.3 | 10.3 |
+| gemini:no_cls | 98.0 | 96.7 | 93.5 | 92.8 | 90.0 | 10.0 | 5.9 | 0.0 | 1.3 | 5.1 |
 
 All values are percentages except s/question. For `no_cls` and `bare`, "classification" is read off the
 planner's chosen tool or action.
@@ -53,6 +58,8 @@ Accuracy by category (%):
 | qwen2.5-3b:no_cls | 82.2 | 69.8 | 34.3 | 53.3 | 86.7 |
 | qwen2.5-3b:no_ret | 75.6 | 72.1 | 51.4 | 60.0 | 86.7 |
 | qwen2.5-3b:bare | 75.6 | 76.7 | 42.9 | 73.3 | 80.0 |
+| gemini:full | 95.6 | 93.0 | 80.0 | 100.0 | 100.0 |
+| gemini:no_cls | 100.0 | 93.0 | 85.7 | 80.0 | 100.0 |
 
 Paired tests on the same 153 questions (`compare.py`; exact McNemar test on per-question correctness):
 
@@ -66,9 +73,19 @@ Paired tests on the same 153 questions (`compare.py`; exact McNemar test on per-
 | 3b full vs 3b bare | 96 vs 105 | 6 / 15 | 0.078 | 34 vs 32 |
 | 3b full vs 1.5b full | 96 vs 82 | 24 / 10 | **0.024** | 34 vs 35 |
 | rules vs 3b full | 149 vs 96 | 55 / 2 | <0.001 | 3 vs 34 |
+| gemini full vs gemini no_cls | 141 vs 142 | 3 / 4 | 1.000 | 7 vs 9 |
+| gemini full vs 3b full | 141 vs 96 | 47 / 2 | <0.001 | 7 vs 34 |
+| rules vs gemini full | 149 vs 141 | 10 / 2 | 0.039 | 3 vs 7 |
 
 ## Findings
 
+0. **Headline: with Gemini (free tier), the agent gets 92% of questions right and gives a confidently wrong
+   answer on under 5%.** It refused or asked back on every question it should have (100%) and answered none
+   of the unanswerable ones. Without the classification step, overall accuracy is the same (92.8% vs
+   92.2%, p = 1.0), but the agent starts answering questions it should refuse (10% of them vs 0%), falls
+   from 100% to 80% on vague questions that need a clarifying question, and gives 9 confident wrong
+   answers instead of 7 (22% fewer with the classification step). In other words, the classification step
+   trades a little lookup accuracy for safer behaviour.
 1. **Model size matters most.** Going from 1.5B to 3B parameters raised overall accuracy from 54% to 63%
    (p = 0.024) and abstention when it should from 40% to 83%. The 1.5B model fails to produce a valid tool
    call on about a fifth of questions, even after one repair attempt.
@@ -89,8 +106,9 @@ Paired tests on the same 153 questions (`compare.py`; exact McNemar test on per-
    expect; the rules were frozen before the benchmark was written and not tuned on it, but they were
    still written with the same vocabulary in mind. The fair conclusion is narrower: for a closed set of
    tools over one county's data, a deterministic parser is a strong, cheap baseline, and small local LLMs
-   (1.5B to 3B) are not yet reliable planners. The interesting comparison is against larger models (Gemini,
-   pending) and against questions written by other people.
+   (1.5B to 3B) are not yet reliable planners. Gemini comes within 5 points of the rules
+   (92% vs 97%, p = 0.039) without any hand-written parsing, so it would likely generalise better to
+   questions written by other people, which is the comparison worth running next.
 5. **Answers never contain invented numbers.** Every figure comes from a tool, so a "confident wrong" answer
    here is a wrong tool or wrong argument (2020 census instead of ACS, 0.1 mi instead of 1,000 ft, counting
    bus stops instead of stations), not a hallucinated value. That design choice is what keeps the
@@ -101,7 +119,8 @@ Paired tests on the same 153 questions (`compare.py`; exact McNemar test on per-
 * 153 questions written by one author; Rahul should spot-check the gold answers
   ([`SPOT_CHECK.md`](SPOT_CHECK.md) has a 20-question sample) and ideally add 50 or so questions written by
   other people (residents, journalists) to test phrasing the system has not seen.
-* Small local models only so far; Gemini (free tier) runs in a separate session.
+* Gemini `no_ret` and `bare` are still to come (free-tier daily quota), and only Flash-Lite was usable on
+  the free tier that night.
 * Spatial tools use straight-line distance and block interior points; ages near a point are modelled from
   tract shares.
 * `population_near` does not parse coordinates written inside the location string; the models sometimes

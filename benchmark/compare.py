@@ -63,13 +63,13 @@ def main():
             r = compare(f"{m}:{a}", f"{m}:{b}", qs)
             if r:
                 lines.append(r)
-    for m in models[1:]:
-        r = compare(f"{m}:full", "qwen2.5-1.5b:full", qs)
+    pairs = [("qwen2.5-3b:full", "qwen2.5-1.5b:full"), ("rules", "qwen2.5-3b:full")]
+    for m in models[2:]:
+        pairs += [(f"{m}:full", "qwen2.5-3b:full"), ("rules", f"{m}:full")]
+    for a, b in pairs:
+        r = compare(a, b, qs)
         if r:
             lines.append(r)
-    r = compare("rules", "qwen2.5-3b:full", qs)
-    if r:
-        lines.append(r)
     text = "\n".join(lines) + "\n"
     (HERE / "results" / "paired.md").write_text(text)
     print(text)
