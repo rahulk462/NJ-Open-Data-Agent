@@ -7,6 +7,23 @@ workers_dev = true
 # Tried in order; free-tier quotas are per model. The first is the model the benchmark used.
 GEMINI_MODELS = "gemini-3.5-flash-lite,gemini-3.5-flash,gemini-3.1-flash-lite"
 
+# Daily Gemini allowance per visitor (one IP address), reset at midnight US Eastern time.
+# Change these numbers and push to main (or re-run the deploy workflow) to apply.
+DAILY_REQUEST_LIMIT = "40"   # Gemini calls; one question uses 1 or 2, so about 20 questions
+DAILY_TOKEN_LIMIT = "30000"  # input + output tokens, as Gemini counts them
+MAX_INPUT_CHARS = "8000"     # longest message accepted in one call
+MAX_OUTPUT_TOKENS = "1200"   # output cap for one call
+
+# Where each visitor's daily usage is kept. SQLite-backed Durable Objects are on Cloudflare's free plan,
+# and wrangler deploy creates this automatically: nothing to set up in the dashboard.
+[[durable_objects.bindings]]
+name = "USAGE"
+class_name = "VisitorUsage"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["VisitorUsage"]
+
 # 12 Gemini calls per visitor per minute (a question takes 2), enforced by Cloudflare.
 [[ratelimits]]
 name = "LIMITER"
