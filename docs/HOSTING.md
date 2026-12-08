@@ -13,7 +13,7 @@ visitor's browser                                         free services
 * **Gemini** (default when the relay is set up): fastest and most accurate (96% on the benchmark in the
   same "classification on, retrieval off" setting the site uses). The key never reaches the browser. The relay only
   accepts the agent's own two prompts (checked by hash), only from the site's origin, with short outputs and
-  12 calls per visitor per minute. Free-tier quotas are per model, so the relay tries gemini-3.5-flash-lite
+  12 calls per visitor per minute, plus a daily allowance per visitor (see below). Free-tier quotas are per model, so the relay tries gemini-3.5-flash-lite
   (benchmarked), then gemini-3.5-flash, then gemini-3.1-flash-lite. When all are used up, the site answers with the in-browser
   model if one is loaded, otherwise with the rules agent, and says so.
 * **Qwen 2.5 in the browser** (WebLLM): free for everyone, no key. First use downloads the model (about
@@ -42,6 +42,33 @@ The site is then at `https://<github-user>.github.io/NJ-Open-Data-Agent/`.
 
 Without the Cloudflare secrets the workflow still publishes the site, with the in-browser and rules modes only.
 If you deploy the relay some other way, put its URL in a repository *variable* named `RELAY_URL`.
+
+## Daily Gemini allowance per visitor
+
+So one person can't use up the whole free Gemini quota, the relay gives each visitor a daily allowance:
+
+| Setting (in `relay/wrangler.toml`) | Default | Meaning |
+|---|---|---|
+| `DAILY_REQUEST_LIMIT` | 40 | Gemini calls per visitor per day. A question uses 1 or 2, so about 20 questions. |
+| `DAILY_TOKEN_LIMIT` | 30000 | Gemini tokens (input plus output, as Gemini counts them) per visitor per day. |
+| `MAX_INPUT_CHARS` | 8000 | Longest message the relay forwards in one call (about 2,000 tokens). |
+| `MAX_OUTPUT_TOKENS` | 1200 | Most output tokens Gemini may write in one call. |
+
+* A visitor is one IP address (for IPv6, one /64 block, which is usually one home or phone). People sharing
+  one network, such as a campus Wi-Fi, share one allowance. Raise the limits if that becomes a problem.
+* Allowances reset at midnight US Eastern time. Calls that fail on Gemini's side are not counted.
+* When a visitor runs out, the relay answers HTTP 429 and the site says so, then answers with the in-browser
+  Qwen model if one is loaded, otherwise with the rules agent, and suggests the Qwen models. It stops calling
+  the relay for that visitor until the page is reloaded. Near the end of the allowance the site shows a heads-up.
+* Usage is kept in a Cloudflare Durable Object (`VisitorUsage`, SQLite-backed, included in the free plan).
+  `wrangler deploy` creates it, so **there is nothing to set up**: merging to `main` redeploys the relay with the
+  limits on. The relay's address (`GET` on the relay URL) reports the limits and `"enforced": true` once it's live.
+* **To change a limit:** edit the number in `relay/wrangler.toml` and push to `main` (or run
+  **Actions → Deploy website → Run workflow**).
+* If the Durable Object can't be reached (for example its own free quota of 100,000 requests a day is used up),
+  the relay lets calls through rather than blocking everyone. Gemini's own free quota still applies.
+
+Test the relay logic with `node --test relay/test/worker.test.mjs`.
 
 ## Run it locally
 

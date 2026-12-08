@@ -25,6 +25,8 @@ let B = null;            // the Python module essex_agent.browser
 let cfg = {};            // config.json: { relay_url }
 let engine = null, engineModel = null, engineLoading = null;
 let busy = false;
+let geminiLimit = null;  // set when the relay says this visitor's daily Gemini allowance is used up
+let geminiLeft = null;   // { requests_left, tokens_left } from the relay's last answer
 let hasGPU = false;    // WebGPU with a usable adapter
 let hasF16 = true;     // GPU supports 16-bit shaders (else use the q4f32 model builds)
 
@@ -53,6 +55,7 @@ function draw(m) {
 
 // ---------------------------------------------------------------- LLM calls
 class LLMUnavailable extends Error {}
+class GeminiLimitReached extends LLMUnavailable {}
 
 async function callGemini(req, attempt = 1) {
   let r;
@@ -65,6 +68,11 @@ async function callGemini(req, attempt = 1) {
     throw new LLMUnavailable("the Gemini relay could not be reached");
   }
   const js = await r.json().catch(() => ({}));
+  if (r.status === 429 && js.error === "visitor_limit") {
+    // This visitor's daily Gemini allowance is used up: stop asking the relay until the page is reloaded.
+    geminiLimit = js.message || "You've used today's Gemini allowance on this site.";
+    throw new GeminiLimitReached(geminiLimit);
+  }
   // Free-tier Gemini is sometimes briefly busy (503) or rate-limited per minute: retry twice before falling back.
   const transient = r.status === 502 || r.status === 503 || (r.status === 429 && js.error === "quota" && !js.daily);
   if (transient && attempt < 3) {
@@ -72,6 +80,7 @@ async function callGemini(req, attempt = 1) {
     return callGemini(req, attempt + 1);
   }
   if (!r.ok) throw new LLMUnavailable(js.message || js.error || `the Gemini relay answered HTTP ${r.status}`);
+  if (js.usage) geminiLeft = js.usage;
   return js.text;
 }
 
@@ -146,13 +155,21 @@ async function ask(ev) {
   const t0 = performance.now();
   out.innerHTML = `<p class="sub">Working${mode === "rules" ? "" : ` with ${esc(labelOf(mode))}`}…</p>`;
   let a, note = "";
+  const fallback = mode === "gemini" && engine ? engineModel : "rules";
+  const otherOptions = () => (fallback === "rules" && mode === "gemini"
+    ? (hasGPU ? " For better answers, pick an in-browser Qwen model from the menu (free, runs on your GPU)." : "")
+    : "");
   try {
+    if (mode === "gemini" && geminiLimit) throw new GeminiLimitReached(geminiLimit);
     a = await runAgent(text, mode);
   } catch (e) {
-    const fallback = mode === "gemini" && engine ? engineModel : "rules";
-    note = `${labelOf(mode)} was not available (${e.message}), so this was answered by ${labelOf(fallback)}.`;
-    if (fallback === "rules" && mode === "gemini") note += " You can pick an in-browser model from the menu instead.";
+    note = e instanceof GeminiLimitReached
+      ? `${e.message} This answer comes from ${labelOf(fallback)} instead.${otherOptions()}`
+      : `${labelOf(mode)} was not available (${e.message}), so this was answered by ${labelOf(fallback)}.${otherOptions()}`;
     try { a = await runAgent(text, fallback); } catch (e2) { a = { action: "error", text: String(e2.message || e2), steps: [] }; }
+  }
+  if (!note && mode === "gemini" && geminiLeft && (geminiLeft.requests_left <= 6 || geminiLeft.tokens_left <= 5000)) {
+    note = "Heads up: you're close to today's Gemini allowance on this site. After that, answers come from the in-browser options until midnight Eastern time.";
   }
   render(a, note, (performance.now() - t0) / 1000);
   busy = false; go.disabled = false;
