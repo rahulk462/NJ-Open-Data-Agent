@@ -1,23 +1,81 @@
-geoid,municipality,census_name,pop_2020,housing_units_2020,pop_2010,pop_change_2010_2020,pct_change_2010_2020
-3401304695,Belleville,"Belleville township, Essex County, New Jersey",38222,14970,35926,2296,6.39
-3401306260,Bloomfield,"Bloomfield township, Essex County, New Jersey",53105,21714,47315,5790,12.24
-3401309250,Caldwell,"Caldwell borough, Essex County, New Jersey",9027,3669,7822,1205,15.41
-3401311200,Cedar Grove,"Cedar Grove township, Essex County, New Jersey",12980,5042,12411,569,4.58
-3401313045,City of Orange,"City of Orange township, Essex County, New Jersey",34447,13590,30134,4313,14.31
-3401319390,East Orange,"East Orange city, Essex County, New Jersey",69612,30357,64270,5342,8.31
-3401321840,Essex Fells,"Essex Fells borough, Essex County, New Jersey",2244,806,2113,131,6.2
-3401322385,Fairfield,"Fairfield township, Essex County, New Jersey",7872,2826,7466,406,5.44
-3401326610,Glen Ridge,"Glen Ridge borough, Essex County, New Jersey",7802,2592,7527,275,3.65
-3401334450,Irvington,"Irvington township, Essex County, New Jersey",61176,24984,53926,7250,13.44
-3401340890,Livingston,"Livingston township, Essex County, New Jersey",31330,10719,29366,1964,6.69
-3401343800,Maplewood,"Maplewood township, Essex County, New Jersey",25684,9269,23867,1817,7.61
-3401346380,Millburn,"Millburn township, Essex County, New Jersey",21710,7241,20149,1561,7.75
-3401347500,Montclair,"Montclair township, Essex County, New Jersey",40921,16304,37669,3252,8.63
-3401351000,Newark,"Newark city, Essex County, New Jersey",311549,118163,277140,34409,12.42
-3401352620,North Caldwell,"North Caldwell borough, Essex County, New Jersey",6694,2364,6183,511,8.26
-3401353680,Nutley,"Nutley township, Essex County, New Jersey",30143,12340,28370,1773,6.25
-3401364590,Roseland,"Roseland borough, Essex County, New Jersey",6299,2607,5819,480,8.25
-3401369274,South Orange Village,"South Orange Village township, Essex County, New Jersey",18484,6306,16198,2286,14.11
-3401375815,Verona,"Verona township, Essex County, New Jersey",14572,6150,13332,1240,9.3
-3401378510,West Caldwell,"West Caldwell township, Essex County, New Jersey",11012,4137,10759,253,2.35
-3401379800,West Orange,"West Orange township, Essex County, New Jersey",48843,18746,46207,2636,5.7
+geoid,municipality,county,census_name,pop_2020,housing_units_2020,pop_2010,pop_change_2010_2020,pct_change_2010_2020
+3401304695,Belleville,Essex,"Belleville township, Essex County, New Jersey",38222,14970,35926,2296,6.39
+3401306260,Bloomfield,Essex,"Bloomfield township, Essex County, New Jersey",53105,21714,47315,5790,12.24
+3401309250,Caldwell,Essex,"Caldwell borough, Essex County, New Jersey",9027,3669,7822,1205,15.41
+3401311200,Cedar Grove,Essex,"Cedar Grove township, Essex County, New Jersey",12980,5042,12411,569,4.58
+3401313045,City of Orange,Essex,"City of Orange township, Essex County, New Jersey",34447,13590,30134,4313,14.31
+3401319390,East Orange,Essex,"East Orange city, Essex County, New Jersey",69612,30357,64270,5342,8.31
+3401321840,Essex Fells,Essex,"Essex Fells borough, Essex County, New Jersey",2244,806,2113,131,6.2
+3401322385,Fairfield,Essex,"Fairfield township, Essex County, New Jersey",7872,2826,7466,406,5.44
+3401326610,Glen Ridge,Essex,"Glen Ridge borough, Essex County, New Jersey",7802,2592,7527,275,3.65
+3401334450,Irvington,Essex,"Irvington township, Essex County, New Jersey",61176,24984,53926,7250,13.44
+3401340890,Livingston,Essex,"Livingston township, Essex County, New Jersey",31330,10719,29366,1964,6.69
+3401343800,Maplewood,Essex,"Maplewood township, Essex County, New Jersey",25684,9269,23867,1817,7.61
+3401346380,Millburn,Essex,"Millburn township, Essex County, New Jersey",21710,7241,20149,1561,7.75
+3401347500,Montclair,Essex,"Montclair township, Essex County, New Jersey",40921,16304,37669,3252,8.63
+3401351000,Newark,Essex,"Newark city, Essex County, New Jersey",311549,118163,277140,34409,12.42
+3401352620,North Caldwell,Essex,"North Caldwell borough, Essex County, New Jersey",6694,2364,6183,511,8.26
+3401353680,Nutley,Essex,"Nutley township, Essex County, New Jersey",30143,12340,28370,1773,6.25
+3401364590,Roseland,Essex,"Roseland borough, Essex County, New Jersey",6299,2607,5819,480,8.25
+3401369274,South Orange Village,Essex,"South Orange Village township, Essex County, New Jersey",18484,6306,16198,2286,14.11
+3401375815,Verona,Essex,"Verona township, Essex County, New Jersey",14572,6150,13332,1240,9.3
+3401378510,West Caldwell,Essex,"West Caldwell township, Essex County, New Jersey",11012,4137,10759,253,2.35
+3401379800,West Orange,Essex,"West Orange township, Essex County, New Jersey",48843,18746,46207,2636,5.7
+3401703580,Bayonne,Hudson,"Bayonne city, Hudson County, New Jersey",71686,29727,63024,8662,13.74
+3401719360,East Newark,Hudson,"East Newark borough, Hudson County, New Jersey",2594,920,2406,188,7.81
+3401728650,Guttenberg,Hudson,"Guttenberg town, Hudson County, New Jersey",12017,5142,11176,841,7.53
+3401730210,Harrison,Hudson,"Harrison town, Hudson County, New Jersey",19450,8594,13620,5830,42.8
+3401732250,Hoboken,Hudson,"Hoboken city, Hudson County, New Jersey",60419,30202,50005,10414,20.83
+3401736000,Jersey City,Hudson,"Jersey City city, Hudson County, New Jersey",292449,130992,247597,44852,18.11
+3401736510,Kearny,Hudson,"Kearny town, Hudson County, New Jersey",41999,15392,40684,1315,3.23
+3401752470,North Bergen,Hudson,"North Bergen township, Hudson County, New Jersey",63361,25079,60773,2588,4.26
+3401766570,Secaucus,Hudson,"Secaucus town, Hudson County, New Jersey",22181,9316,16264,5917,36.38
+3401774630,Union City,Hudson,"Union City city, Hudson County, New Jersey",68589,26455,66455,2134,3.21
+3401777930,Weehawken,Hudson,"Weehawken township, Hudson County, New Jersey",17197,9089,12554,4643,36.98
+3401779610,West New York,Hudson,"West New York town, Hudson County, New Jersey",52912,21798,49708,3204,6.45
+3402310750,Carteret,Middlesex,"Carteret borough, Middlesex County, New Jersey",25326,8809,22844,2482,10.86
+3402315550,Cranbury,Middlesex,"Cranbury township, Middlesex County, New Jersey",3842,1388,3857,-15,-0.39
+3402318490,Dunellen,Middlesex,"Dunellen borough, Middlesex County, New Jersey",7637,2727,7227,410,5.67
+3402319000,East Brunswick,Middlesex,"East Brunswick township, Middlesex County, New Jersey",49715,18088,47512,2203,4.64
+3402320230,Edison,Middlesex,"Edison township, Middlesex County, New Jersey",107588,38493,99967,7621,7.62
+3402330840,Helmetta,Middlesex,"Helmetta borough, Middlesex County, New Jersey",2455,1091,2178,277,12.72
+3402331470,Highland Park,Middlesex,"Highland Park borough, Middlesex County, New Jersey",15072,6669,13982,1090,7.8
+3402334890,Jamesburg,Middlesex,"Jamesburg borough, Middlesex County, New Jersey",5783,2228,5915,-132,-2.23
+3402345690,Metuchen,Middlesex,"Metuchen borough, Middlesex County, New Jersey",15049,6053,13574,1475,10.87
+3402345900,Middlesex Borough,Middlesex,"Middlesex borough, Middlesex County, New Jersey",14636,5472,13635,1001,7.34
+3402346620,Milltown,Middlesex,"Milltown borough, Middlesex County, New Jersey",7037,2707,6893,144,2.09
+3402347280,Monroe,Middlesex,"Monroe township, Middlesex County, New Jersey",48594,21504,39132,9462,24.18
+3402351210,New Brunswick,Middlesex,"New Brunswick city, Middlesex County, New Jersey",55266,17509,55181,85,0.15
+3402352560,North Brunswick,Middlesex,"North Brunswick township, Middlesex County, New Jersey",43905,15585,40742,3163,7.76
+3402354705,Old Bridge,Middlesex,"Old Bridge township, Middlesex County, New Jersey",66876,26067,65375,1501,2.3
+3402358200,Perth Amboy,Middlesex,"Perth Amboy city, Middlesex County, New Jersey",55436,17855,50814,4622,9.1
+3402359010,Piscataway,Middlesex,"Piscataway township, Middlesex County, New Jersey",60804,18904,56044,4760,8.49
+3402359280,Plainsboro,Middlesex,"Plainsboro township, Middlesex County, New Jersey",24084,10281,22999,1085,4.72
+3402365790,Sayreville,Middlesex,"Sayreville borough, Middlesex County, New Jersey",45345,17695,42704,2641,6.18
+3402368550,South Amboy,Middlesex,"South Amboy city, Middlesex County, New Jersey",9411,3906,8631,780,9.04
+3402368790,South Brunswick,Middlesex,"South Brunswick township, Middlesex County, New Jersey",47043,16647,43417,3626,8.35
+3402369390,South Plainfield,Middlesex,"South Plainfield borough, Middlesex County, New Jersey",24338,8432,23385,953,4.08
+3402369420,South River,Middlesex,"South River borough, Middlesex County, New Jersey",16118,5977,16008,110,0.69
+3402369810,Spotswood,Middlesex,"Spotswood borough, Middlesex County, New Jersey",8163,3297,8257,-94,-1.14
+3402382000,Woodbridge,Middlesex,"Woodbridge township, Middlesex County, New Jersey",103639,38137,99585,4054,4.07
+3403905320,Berkeley Heights,Union,"Berkeley Heights township, Union County, New Jersey",13285,4660,13183,102,0.77
+3403913150,Clark,Union,"Clark township, Union County, New Jersey",15544,6114,14756,788,5.34
+3403915640,Cranford,Union,"Cranford township, Union County, New Jersey",23847,9264,22625,1222,5.4
+3403921000,Elizabeth,Union,"Elizabeth city, Union County, New Jersey",137298,48439,124969,12329,9.87
+3403922860,Fanwood,Union,"Fanwood borough, Union County, New Jersey",7774,2829,7318,456,6.23
+3403925800,Garwood,Union,"Garwood borough, Union County, New Jersey",4454,2016,4226,228,5.4
+3403931980,Hillside,Union,"Hillside township, Union County, New Jersey",22456,7844,21404,1052,4.91
+3403936690,Kenilworth,Union,"Kenilworth borough, Union County, New Jersey",8427,3019,7914,513,6.48
+3403940350,Linden,Union,"Linden city, Union County, New Jersey",43738,16452,40499,3239,8.0
+3403948510,Mountainside,Union,"Mountainside borough, Union County, New Jersey",7020,2564,6685,335,5.01
+3403951810,New Providence,Union,"New Providence borough, Union County, New Jersey",13650,5497,12171,1479,12.15
+3403959190,Plainfield,Union,"Plainfield city, Union County, New Jersey",54586,17125,49808,4778,9.59
+3403961530,Rahway,Union,"Rahway city, Union County, New Jersey",29556,12363,27346,2210,8.08
+3403964620,Roselle,Union,"Roselle borough, Union County, New Jersey",22695,8431,21085,1610,7.64
+3403964650,Roselle Park,Union,"Roselle Park borough, Union County, New Jersey",13967,5346,13297,670,5.04
+3403966060,Scotch Plains,Union,"Scotch Plains township, Union County, New Jersey",24968,9103,23510,1458,6.2
+3403970020,Springfield,Union,"Springfield township, Union County, New Jersey",17178,7105,15817,1361,8.6
+3403971430,Summit,Union,"Summit city, Union County, New Jersey",22719,8365,21457,1262,5.88
+3403974480,Union Township,Union,"Union township, Union County, New Jersey",59728,21571,56642,3086,5.45
+3403979040,Westfield,Union,"Westfield town, Union County, New Jersey",31032,11095,30316,716,2.36
+3403981650,Winfield,Union,"Winfield township, Union County, New Jersey",1423,706,1471,-48,-3.26

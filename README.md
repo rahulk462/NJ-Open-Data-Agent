@@ -1,11 +1,13 @@
-# Essex County Open Data Agent
+# NJ Open Data Agent (Essex, Hudson, Middlesex and Union counties)
 
-An agent that takes a plain-English question about **Essex County, New Jersey**, works out which public
+An agent that takes a plain-English question about **Essex, Hudson, Middlesex or Union County, New Jersey**
+(80 municipalities, about 3 million people), works out which public
 datasets can answer it, runs the analysis with real tools, and answers with receipts: the datasets used,
 the steps taken, the uncertainty (ACS margins of error), and a map. When the question is vague it asks
 back; when the data can't answer it, it says so.
 
-Plus a **benchmark** of 153 Essex questions with gold answers, used to compare a no-LLM baseline with
+Plus a **benchmark** of 199 questions with gold answers (153 from the original Essex-only version, 46 added
+or re-labelled for the other three counties), used to compare a no-LLM baseline with
 free local LLMs (Qwen 2.5 1.5B / 3B, on CPU) and Gemini, each with and without a query-classification step
 and catalog retrieval. Results: [`benchmark/RESULTS.md`](benchmark/RESULTS.md).
 
@@ -26,7 +28,8 @@ python -m pytest -q tests
 python benchmark/run.py --configs rules              # benchmark the no-LLM baseline (seconds)
 ```
 
-The processed data snapshot is committed in `data/processed/` (under 1 MB). To refresh it from the
+The processed data snapshot is committed in `data/processed/` (about 3.3 MB). The Python package keeps its
+original name, `essex_agent`, so existing commands and the website keep working. To refresh it from the
 sources: `python -m essex_agent.data.fetch`.
 
 ### With an LLM
@@ -56,7 +59,7 @@ question
 
 The LLM never writes the numbers: it only chooses the tool and arguments, so every figure in an answer
 comes from the data. A tool error (wrong measure name, say) is shown to the model once so it can repair
-its call. "Not in Essex County" and "ambiguous place" errors become a refusal or a clarifying question.
+its call. "Outside the covered area" and "ambiguous place" errors become a refusal or a clarifying question.
 
 **Tools** (`essex_agent/tools.py`)
 
@@ -64,7 +67,7 @@ its call. "Not in Essex County" and "ambiguous place" errors become a refusal or
 |---|---|
 | `acs_lookup` | ACS 2020-2024 estimate for a town or the county, as a count or percent, with the Census Bureau's MOE formula for derived proportions; flags top-coded medians |
 | `decennial_lookup` | 2010 and 2020 census counts and growth |
-| `rank_municipalities` | ranks the 22 towns, and tests whether the gap at the cut-off is statistically significant |
+| `rank_municipalities` | ranks the 80 towns (or one county's towns), and tests whether the gap at the cut-off is statistically significant |
 | `compare_places` | compares towns (or the county) and tests the difference at 90% confidence |
 | `population_near` | people, seniors or children within a radius of a station, town center or lat/lon (2020 blocks; age groups apportioned from tract ACS shares) |
 | `transit_stops` | counts bus stops, rail stations, light rail stations |
@@ -81,9 +84,9 @@ too, which is how the planner learns that a crime question should be refused.
 |---|---|---|
 | `acs_municipalities.csv`, `acs_tracts.csv`, `acs_county.csv` | Census ACS table-based summary files (www2.census.gov), 17 tables, estimates + MOEs | 2020-2024 ACS 5-year |
 | `decennial_municipalities.csv` | TIGERweb Census2010 / Census2020 county subdivisions (POP100, HU100) | 2010, 2020 census |
-| `blocks_2020.csv` | TIGERweb 2020 blocks: POP100 and interior points (7,998 blocks, 863,728 people) | 2020 census |
+| `blocks_2020.csv` | TIGERweb 2020 blocks: POP100 and interior points (29,635 blocks, 3,027,089 people) | 2020 census |
 | `municipalities.geojson`, `gazetteer_*.csv` | TIGERweb boundaries, 2020 Gazetteer (land area) | 2020 |
-| `transit_stops.csv` | NJ Transit GTFS bus (mdb-508) and rail (mdb-509) via Mobility Database: 2,232 bus stops, 21 rail and 18 light rail stops in Essex | Dec 2026 feed |
+| `transit_stops.csv` | NJ Transit GTFS bus (mdb-508) and rail (mdb-509), PATH GTFS (mdb-3696), via Mobility Database: 6,271 bus stops, 50 rail, 41 light rail (Newark and Hudson-Bergen) and 16 PATH stop records in the four counties | Dec 2026 feed (PATH: 2026 feed) |
 
 `fetch.py` tries the Census API first; the API now requires a (free) key, so without `CENSUS_API_KEY` it
 falls back to the summary files and TIGERweb, which need no key. The NJ Transit-derived file is subject to
@@ -91,8 +94,8 @@ NJ Transit's developer terms.
 
 ## Benchmark
 
-`benchmark/build_questions.py` writes `benchmark/questions.jsonl`: 153 questions (45 lookup, 43 spatial,
-35 comparison, 15 needing clarification, 15 out of scope). Gold answers are computed by that script with
+`benchmark/build_questions.py` writes `benchmark/questions.jsonl`: 199 questions (62 lookup, 56 spatial,
+46 comparison, 18 needing clarification, 17 out of scope). Gold answers are computed by that script with
 plain pandas, independently of the agent's tools. `benchmark/run.py` runs configurations and
 `benchmark/score.py` reports classification accuracy, dataset selection, answer accuracy, abstention
 behaviour and the rate of confident wrong answers. See [`benchmark/RESULTS.md`](benchmark/RESULTS.md).
