@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Essex County Data Agent</title>
+<title>NJ Open Data Agent: Essex, Hudson, Middlesex and Union counties</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <style>
@@ -35,10 +35,10 @@
 </head>
 <body>
 <main>
-  <h1>Essex County Data Agent</h1>
-  <p class="sub">Ask a plain-English question about Essex County, NJ. Answers come from Census, ACS and NJ Transit data, with sources, steps and margins of error.</p>
+  <h1>NJ Open Data Agent</h1>
+  <p class="sub">Ask a plain-English question about Essex, Hudson, Middlesex or Union County, NJ. Answers come from Census, ACS, NJ Transit and PATH data, with sources, steps and margins of error.</p>
   <form id="f">
-    <input id="q" type="text" placeholder="How many seniors live within half a mile of South Orange station?" autocomplete="off">
+    <input id="q" type="text" placeholder="How many seniors live within half a mile of New Brunswick station?" autocomplete="off">
     <select id="backend"></select>
     <button type="submit">Ask</button>
   </form>
@@ -49,13 +49,13 @@
   </div>
 </main>
 <script>
-const EX = ["How many seniors live within half a mile of South Orange station?", "Which three towns grew fastest between 2010 and 2020?",
-  "What is the poverty rate in Newark?", "Compare median household income in Montclair and West Orange",
-  "What share of Bloomfield residents live within a quarter mile of a bus stop?", "How many people live near the train station?",
-  "How many census tracts have a poverty rate above 30%?", "What is the crime rate in Irvington?", "What is the population of Orange?"];
+const EX = ["How many seniors live within half a mile of South Orange station?", "Which three Middlesex towns grew fastest between 2010 and 2020?",
+  "What is the poverty rate in Newark?", "Compare median household income in Hoboken and Jersey City",
+  "What share of Elizabeth residents live within a quarter mile of a bus stop?", "How many people live within half a mile of Journal Square PATH station?",
+  "How many census tracts in Union County have a poverty rate above 30%?", "What is the crime rate in Irvington?", "What is the population of Orange?"];
 const ex = document.getElementById('ex');
 EX.forEach(t => { const b = document.createElement('button'); b.type='button'; b.textContent=t; b.onclick=()=>{q.value=t; ask();}; ex.appendChild(b); });
-const map = L.map('map').setView([40.79, -74.24], 11);
+const map = L.map('map').setView([40.62, -74.30], 10);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 18, attribution: '&copy; OpenStreetMap'}).addTo(map);
 let bounds = null, layer = L.layerGroup().addTo(map);
 fetch('/api/boundaries').then(r=>r.json()).then(gj => {

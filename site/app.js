@@ -1,4 +1,4 @@
-// In-browser front end for the Essex County agent.
+// In-browser front end for the NJ Open Data Agent (Essex, Hudson, Middlesex and Union counties).
 // The agent (Python) runs in Pyodide; this file makes its LLM calls: Gemini through the relay
 // (relay/worker.js keeps the key secret), or Qwen 2.5 on the visitor's GPU through WebLLM.
 // If Gemini is unavailable (quota used up, relay down) the question is answered by the in-browser
@@ -10,11 +10,10 @@ const QWEN = {
   "qwen2.5-1.5b": { id: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC", label: "Qwen 2.5 1.5B in your browser (about 1 GB download, needs WebGPU)" },
 };
 const EXAMPLES = [
-  "How many seniors live within half a mile of South Orange station?", "Which three towns grew fastest between 2010 and 2020?",
-  "What is the poverty rate in Newark?", "Compare median household income in Montclair and West Orange",
-  "What share of Bloomfield residents live within a quarter mile of a bus stop?", "How many people live near the train station?",
-  "How many census tracts have a poverty rate above 30%?", "What is the crime rate in Irvington?", "What is the population of Orange?",
-];
+  "How many seniors live within half a mile of South Orange station?", "Which three Middlesex towns grew fastest between 2010 and 2020?",
+  "What is the poverty rate in Newark?", "Compare median household income in Hoboken and Jersey City",
+  "What share of Elizabeth residents live within a quarter mile of a bus stop?", "How many people live within half a mile of Journal Square PATH station?",
+  "How many census tracts in Union County have a poverty rate above 30%?", "What is the crime rate in Irvington?", "What is the population of Orange?"];
 
 const $ = (id) => document.getElementById(id);
 const q = $("q"), modeSel = $("mode"), go = $("go"), out = $("out"), statusEl = $("status");
@@ -31,7 +30,7 @@ let hasGPU = false;    // WebGPU with a usable adapter
 let hasF16 = true;     // GPU supports 16-bit shaders (else use the q4f32 model builds)
 
 // ---------------------------------------------------------------- map
-const map = L.map("map").setView([40.79, -74.24], 11);
+const map = L.map("map").setView([40.62, -74.30], 10);
 L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 18, attribution: "&copy; OpenStreetMap" }).addTo(map);
 let bounds = null;
 const layer = L.layerGroup().addTo(map);
@@ -240,7 +239,7 @@ $("f").onsubmit = ask;
     const py = await loadPyodide();
     setStatus("Loading pandas and numpy…");
     await py.loadPackage(["numpy", "pandas"]);
-    setStatus("Loading the agent and the Essex County data snapshot…");
+    setStatus("Loading the agent and the data snapshot for Essex, Hudson, Middlesex and Union counties…");
     const zip = await fetch("agent.zip").then((r) => r.arrayBuffer());
     py.unpackArchive(zip, "zip", { extractDir: "/home/pyodide/app" });
     py.runPython("import sys; sys.path.insert(0, '/home/pyodide/app')");

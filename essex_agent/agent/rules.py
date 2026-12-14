@@ -9,6 +9,9 @@ import re
 
 from essex_agent import places
 
+SCOPE = "Essex, Hudson, Middlesex and Union counties, NJ"
+WHICH_PLACE = "Which town do you mean (or which county: Essex, Hudson, Middlesex or Union)?"
+
 CATEGORIES = ["lookup", "spatial", "comparison", "needs_clarification", "out_of_scope"]
 
 UNAVAILABLE = {
@@ -23,10 +26,10 @@ UNAVAILABLE = {
 }
 PREDICTIVE = r"\bwill\b.*\b(20[3-9]\d|future|next year|be in)\b|\bforecast|\bpredict|\bproject(ed|ion)\b|\bin 20[3-9]\d\b"
 OPINION = r"\bbest\b|\bworst\b|\bnicest\b|\bshould i\b|\brecommend\b|\bwhere should\b|\bprettiest\b|\bmost fun\b"
-OTHER_COUNTY_HINT = r"\bnew york\b|\bnyc\b|\bmanhattan\b|\bphiladelphia\b|\bpennsylvania\b|\bconnecticut\b"
+OTHER_COUNTY_HINT = r"(?<!west )\bnew york\b|\bnyc\b|\bmanhattan\b|\bphiladelphia\b|\bpennsylvania\b|\bconnecticut\b"
 
 MEASURE_PATTERNS = [
-    (r"population density|people per square mile|per square mile|\bdens(e|ity)\b", "population_density"),
+    (r"population density|people per square mile|per square mile|\bdens(e|ity|ely)\b", "population_density"),
     (r"median age", "median_age"),
     (r"per capita income", "per_capita_income"),
     (r"median (gross )?rent|\brent\b", "median_rent"),
@@ -49,7 +52,7 @@ MEASURE_PATTERNS = [
     (r"\bchildren\b|\bkids\b|under 18|minors|youth", "children"),
     (r"population|people|residents|\blive\b|inhabitants|how big|populous", "population"),
 ]
-GROWTH = r"\bgrow|\bgrew\b|growth|declin|\bshrank\b|\bshrink|\bchange(d)?\b|\bgain|\blost\b"
+GROWTH = r"\bgrow|\bgrew\b|growth|declin|\bshrank\b|\bshrink|\bchange(d)?\b|\bgain|\blost\b|\badded\b"
 PCT = r"percent|%|\bshare\b|proportion|\brate\b|fraction|what part"
 
 WORD_NUM = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "a": 1, "an": 1, "half a": 0.5, "half": 0.5,
@@ -90,7 +93,7 @@ def parse_radius(q: str) -> float | None:
 
 
 def find_n(q: str) -> int:
-    m = re.search(r"\btop (\d+|three|five|two|ten)\b|\b(\d+|three|five|two|ten) (towns|municipalities|places)", q.lower())
+    m = re.search(r"\btop (\d+|three|five|two|ten)\b|\b(\d+|three|five|two|ten) (?:[a-z]+ )?(towns|municipalities|places)", q.lower())
     if not m:
         return 1
     w = m.group(1) or m.group(2)
@@ -119,19 +122,22 @@ def plan_rules(q: str) -> dict:
     munis = places.find_municipalities_in_text(q)
     station = places.find_station_in_text(q)
     other = places.find_other_place_in_text(q)
-    county = bool(re.search(r"\bessex county\b|\bthe county\b|\bcountywide\b|\bin essex\b|\bessex\b", ql))
+    counties = places.find_counties_in_text(q)
+    vague_county = bool(re.search(r"\bthe county\b|\bcountywide\b|\bcounty-wide\b|\bwhole county\b", ql)) and not counties
+    county = bool(counties)
+    cplace = f"{counties[0]} County" if counties else None
 
     # ---- out of scope
     for pat, why in UNAVAILABLE.items():
         if re.search(pat, ql):
             return _refuse(f"I can't answer that: {why}. I can answer questions about population, income, poverty, "
-                           "housing, commuting and transit access in Essex County.")
+                           "housing, commuting and transit access in Essex, Hudson, Middlesex and Union counties.")
     if re.search(PREDICTIVE, ql):
         return _refuse("I can't forecast the future; the data covers the 2010 and 2020 censuses and the 2020-2024 ACS.")
     if re.search(OPINION, ql) and not re.search(r"\b(highest|lowest|most|least|largest|smallest)\b", ql):
         return _refuse("That is a matter of opinion. I can give you facts such as income, poverty, transit access or growth.")
     if (other and not munis and not station) or re.search(OTHER_COUNTY_HINT, ql):
-        return _refuse(f"{other or 'That place'} is outside Essex County. This agent only covers Essex County, NJ.")
+        return _refuse(f"{other or 'That place'} is outside the area I cover. This agent only covers {SCOPE}.")
 
     # ---- clarification
     if places.bare_orange_mentioned(q) and not station:
@@ -146,9 +152,9 @@ def plan_rules(q: str) -> dict:
         return _clarify("Which place exactly? Give a station name, a town, or an address/coordinates, and a distance "
                         "(for example half a mile or one mile).")
     if generic_station and not re.search(r"\bany\b|\ba (bus|train|rail)", ql):
-        return _clarify("Which station do you mean (for example Newark Penn, Newark Broad Street, South Orange or "
-                        "Montclair Heights), and how far: a quarter mile, half a mile or one mile?")
-    is_coverage = re.search(r"\b(a|any) (bus stop|bus|train station|rail station|station|transit stop|stop|light rail)", ql) \
+        return _clarify("Which station do you mean (for example Newark Penn, Hoboken Terminal, Journal Square PATH, "
+                        "Elizabeth or New Brunswick), and how far: a quarter mile, half a mile or one mile?")
+    is_coverage = re.search(r"\b(a|any) (bus stop|bus|train station|rail station|station|transit stop|stop|light rail|path)", ql) \
         and spatial_words
     if spatial_words and (station or is_coverage or re.search(r"center of|centre of|downtown", ql)) and radius is None:
         what = station.name if station else "the stops"
@@ -159,6 +165,8 @@ def plan_rules(q: str) -> dict:
     mode = "any"
     if re.search(r"light rail", ql):
         mode = "light_rail"
+    elif re.search(r"\bPATH\b", q):
+        mode = "path"
     elif re.search(r"\bbus", ql):
         mode = "bus"
     elif re.search(r"\btrain|\brail|commuter rail", ql):
@@ -167,8 +175,8 @@ def plan_rules(q: str) -> dict:
         return _answer("spatial", "population_near", {"location": station.name, "radius_mi": radius, "group": group})
     if is_coverage and radius is not None:
         if not (munis or county):
-            return _clarify("Which town (or the whole county)?")
-        return _answer("spatial", "transit_coverage", {"place": munis[0] if munis else "Essex County", "mode": mode,
+            return _clarify(WHICH_PLACE)
+        return _answer("spatial", "transit_coverage", {"place": munis[0] if munis else cplace, "mode": mode,
                                                          "radius_mi": radius, "group": group})
     if re.search(r"center of|centre of", ql) and munis and radius is not None:
         return _answer("spatial", "population_near", {"location": munis[0], "radius_mi": radius, "group": group})
@@ -180,14 +188,16 @@ def plan_rules(q: str) -> dict:
                                                         "radius_mi": radius, "group": group})
     if re.search(r"how many .*(bus stops|stops|stations)|number of .*(bus stops|stations|stops)|(bus stops|stations) (are|does)", ql):
         if not (munis or county):
-            return _clarify("Which town (or the whole county)?")
+            return _clarify(WHICH_PLACE)
         if re.search(r"light rail", ql):
             mode = "light_rail"
+        elif re.search(r"\bPATH\b", q):
+            mode = "path"
         elif re.search(r"\b(train|rail|railroad|commuter rail)\b", ql):
             mode = "rail"
         elif re.search(r"\bbus", ql):
             mode = "bus"
-        return _answer("spatial", "transit_stops", {"place": munis[0] if munis else "Essex County", "mode": mode})
+        return _answer("spatial", "transit_stops", {"place": munis[0] if munis else cplace, "mode": mode})
 
     # ---- comparison
     if re.search(r"how many (census )?tracts|number of (census )?tracts|neighbou?rhoods \(tracts\)", ql):
@@ -199,43 +209,55 @@ def plan_rules(q: str) -> dict:
                 ">=" if cond.group(1) == "at least" else "<")
             val = float(cond.group(2).replace(",", "")) * (1000 if cond.group(3) == "k" else 1)
             col = ("pct_" + measure) if (mm.denominator and (cond.group(3) in ("%", "percent") or re.search(PCT, ql))) else mm.column
-            return _answer("comparison", "dataframe_query", {"dataset": "acs_tracts",
-                                                               "filters": [{"column": col, "op": op, "value": val}],
-                                                               "agg": "count"})
-    if len(munis) >= 2 or (len(munis) == 1 and county and re.search(r"compare|versus|\bvs\b|than", ql)):
+            if vague_county:
+                return _clarify("Which county do you mean: Essex, Hudson, Middlesex or Union?")
+            args = {"dataset": "acs_tracts", "filters": [{"column": col, "op": op, "value": val}], "agg": "count"}
+            if counties:
+                args["county"] = counties[0]
+            return _answer("comparison", "dataframe_query", args)
+    if len(munis) >= 2 or len(counties) >= 2 or (len(munis) == 1 and county and re.search(r"compare|versus|\bvs\b|than|overall", ql)):
         if measure or re.search(GROWTH, ql):
             src, meas, stat = _source(ql, measure)
-            pl = munis + (["Essex County"] if county and src == "acs" and len(munis) < 2 else [])
+            if len(munis) >= 2:
+                pl = munis
+            elif len(counties) >= 2 and not munis:
+                pl = [f"{c} County" for c in counties]
+            else:
+                pl = munis + [cplace]
             return _answer("comparison", "compare_places", {"places": pl, "measure": meas, "source": src, "stat": stat})
     if re.search(r"\bwhich\b|\bwhat (town|municipality|place)\b|\brank|\btop \d|\btop (three|five)|\bmost\b|\bleast\b|"
                  r"\bhighest\b|\blowest\b|\blargest\b|\bsmallest\b|\bfastest\b|\bslowest\b|\bbiggest\b|\bfewest\b", ql) \
             and not munis and (measure or re.search(GROWTH, ql)):
         src, meas, stat = _source(ql, measure)
-        low = re.search(r"\blowest\b|\bleast\b|\bsmallest\b|\bfewest\b|\bslowest\b|\bshr|\blost\b|\bdeclin", ql)
-        return _answer("comparison", "rank_municipalities", {"measure": meas, "source": src, "stat": stat,
-                                                               "order": "lowest" if low else "highest", "n": find_n(q)})
+        low = re.search(r"\blowest\b|\bleast\b|\bsmallest\b|\bfewest\b|\bslowest\b|\byoungest\b|\bshr|\blost\b|\bdeclin", ql)
+        args = {"measure": meas, "source": src, "stat": stat, "order": "lowest" if low else "highest", "n": find_n(q)}
+        if counties:
+            args["county"] = counties[0]
+        return _answer("comparison", "rank_municipalities", args)
 
     # ---- lookup
     if measure or re.search(GROWTH, ql):
         if not munis and not county:
-            return _clarify("Which town in Essex County do you mean (or the whole county)?")
-        place = munis[0] if munis else "Essex County"
+            if vague_county:
+                return _clarify("Which county do you mean: Essex, Hudson, Middlesex or Union?")
+            return _clarify(WHICH_PLACE)
+        place = munis[0] if munis else cplace
         src, meas, stat = _source(ql, measure)
         if src == "decennial":
             return _answer("lookup", "decennial_lookup", {"place": place, "measure": meas})
         return _answer("lookup", "acs_lookup", {"place": place, "measure": meas, "stat": stat})
     if other:
-        return _refuse(f"{other} is outside Essex County. This agent only covers Essex County, NJ.")
+        return _refuse(f"{other} is outside the area I cover. This agent only covers {SCOPE}.")
     return _refuse("I couldn't match that to the data I have (population, income, poverty, housing, commuting, "
-                   "and NJ Transit stops in Essex County).")
+                   f"and NJ Transit and PATH stops in {SCOPE}).")
 
 
 def _source(ql: str, measure: str | None) -> tuple[str, str, str]:
     growth = re.search(GROWTH, ql)
     if growth or re.search(r"\b2010\b", ql) or re.search(r"2020 census|census count|decennial", ql):
         if growth:
-            meas = "pct_change" if re.search(r"percent|%|fastest|slowest|\brate\b|\bshare\b", ql) else "pop_change"
-            if re.search(r"fastest|slowest", ql):
+            meas = "pct_change" if re.search(r"percent|%|fastest|slowest|faster|slower|\brate\b|\bshare\b", ql) else "pop_change"
+            if re.search(r"fastest|slowest|faster|slower", ql):
                 meas = "pct_change"
         elif measure == "housing_units":
             meas = "housing_units_2020"

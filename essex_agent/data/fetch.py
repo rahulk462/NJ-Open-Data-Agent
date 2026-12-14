@@ -1,4 +1,5 @@
-"""Download and prepare the real public datasets for Essex County, NJ.
+"""Download and prepare the real public datasets for the covered NJ counties
+(Essex, Hudson, Middlesex and Union; see essex_agent.config.COUNTIES).
 
 Run:  python -m essex_agent.data.fetch [--out data/processed] [--only acs,decennial,...]
 
@@ -31,7 +32,7 @@ from pathlib import Path
 import pandas as pd
 import requests
 
-from essex_agent.config import COUNTY_FIPS, DATA_DIR, STATE_FIPS
+from essex_agent.config import COUNTIES, DATA_DIR, STATE_FIPS
 from essex_agent.geo import point_in_geojson_geometry
 
 CENSUS_API = "https://api.census.gov/data"
@@ -180,6 +181,11 @@ def short_muni_name(census_name: str) -> str:
         return "City of Orange"
     if base.lower().startswith("south orange village"):
         return "South Orange Village"
+    # Names that would clash with a county name once the suffix is stripped.
+    if base.lower() == "union township":
+        return "Union Township"
+    if base.lower() == "middlesex borough":
+        return "Middlesex Borough"
     base = re.sub(r"\s+(city|township|town|borough|village|CDP)$", "", base, flags=re.I)
     return base.strip()
 
@@ -196,9 +202,9 @@ def step_acs(out: Path, log: FetchLog, years: list[int]) -> None:
             ds = f"{year}/acs/acs5"
             log.log(f"ACS {year}: requesting {len(get)} variables")
             geos = {
-                "acs_municipalities.csv": ("county subdivision:*", [f"state:{STATE_FIPS}", f"county:{COUNTY_FIPS}"]),
-                "acs_tracts.csv": ("tract:*", [f"state:{STATE_FIPS}", f"county:{COUNTY_FIPS}"]),
-                "acs_county.csv": (f"county:{COUNTY_FIPS}", [f"state:{STATE_FIPS}"]),
+                "acs_municipalities.csv": ("county subdivision:*", [f"state:{STATE_FIPS}", f"county:{','.join(COUNTIES)}"]),
+                "acs_tracts.csv": ("tract:*", [f"state:{STATE_FIPS}", f"county:{','.join(COUNTIES)}"]),
+                "acs_county.csv": (f"county:{','.join(COUNTIES)}", [f"state:{STATE_FIPS}"]),
             }
             for fname, (gfor, gin) in geos.items():
                 raw = census_get(ds, get, gfor, gin)
@@ -214,6 +220,7 @@ def step_acs(out: Path, log: FetchLog, years: list[int]) -> None:
                 else:
                     df.insert(0, "geoid", raw["state"] + raw["county"])
                     df.insert(1, "census_name", raw["NAME"])
+                df.insert(1, "county", df["geoid"].str[2:5].map(COUNTIES))
                 df.insert(len(df.columns), "acs_vintage", f"{year - 4}-{year} ACS 5-year")
                 df.to_csv(out / fname, index=False)
                 log.record(fname, source=f"{CENSUS_API}/{ds}", vintage=f"{year - 4}-{year} ACS 5-year",
@@ -235,7 +242,7 @@ ACS_SF = "https://www2.census.gov/programs-surveys/acs/summary_file/{year}/table
 
 
 def _stream_table(year: int, table: str, prefixes: tuple[str, ...]) -> pd.DataFrame:
-    """Stream one ACS table-based summary file and keep only Essex rows."""
+    """Stream one ACS table-based summary file and keep only rows for the covered counties."""
     url = ACS_SF.format(year=year, table=table.lower())
     for attempt in range(3):
         try:
@@ -262,13 +269,13 @@ def _stream_table(year: int, table: str, prefixes: tuple[str, ...]) -> pd.DataFr
 
 def step_acs_summary_file(out: Path, log: FetchLog, year: int) -> None:
     """Fallback when the Census API refuses (it now needs a key): the public ACS
-    table-based summary files on www2.census.gov, filtered to Essex while streaming."""
+    table-based summary files on www2.census.gov, filtered to the covered counties while streaming."""
     from concurrent.futures import ThreadPoolExecutor
 
     cells = sorted({c for cs in ACS_VARS.values() for c in cs})
     tables = sorted({c.split("_")[0] for c in cells})
-    sc = STATE_FIPS + COUNTY_FIPS
-    prefixes = (f"0500000US{sc}|", f"0600000US{sc}", f"1400000US{sc}")
+    prefixes = tuple(p for c in COUNTIES for p in (f"0500000US{STATE_FIPS}{c}|", f"0600000US{STATE_FIPS}{c}",
+                                                  f"1400000US{STATE_FIPS}{c}"))
     log.log(f"ACS {year}: streaming {len(tables)} summary-file tables")
     with ThreadPoolExecutor(4) as ex:
         frames = list(ex.map(lambda t: _stream_table(year, t, prefixes), tables))
@@ -288,17 +295,21 @@ def step_acs_summary_file(out: Path, log: FetchLog, year: int) -> None:
         sub = raw[raw["GEO_ID"].str.startswith(sumlev)].reset_index(drop=True)
         df = build_acs_frame(sub)
         df.insert(0, "geoid", sub["geoid"])
+        county = sub["geoid"].str[2:5].map(COUNTIES)
         if sumlev == "0600000":
             cn = sub["geoid"].map(names).fillna(sub["geoid"])
             df.insert(1, "municipality", cn.map(short_muni_name))
-            df.insert(2, "census_name", cn + ", Essex County, New Jersey")
+            df.insert(2, "county", county)
+            df.insert(3, "census_name", cn + ", " + county + " County, New Jersey")
             df = df[df["total_pop"].fillna(0) > 0]
         elif sumlev == "1400000":
             tr = sub["geoid"].str[5:]
             label = (tr.astype(int) / 100).map(lambda v: f"{v:g}")
-            df.insert(1, "census_name", "Census Tract " + label + "; Essex County; New Jersey")
+            df.insert(1, "county", county)
+            df.insert(2, "census_name", "Census Tract " + label + "; " + county + " County; New Jersey")
         else:
-            df.insert(1, "census_name", "Essex County, New Jersey")
+            df.insert(1, "county", county)
+            df.insert(2, "census_name", county + " County, New Jersey")
         df["acs_vintage"] = vintage
         df.to_csv(out / fname, index=False)
         log.record(fname, source=src, vintage=vintage, rows=len(df), tables=tables)
@@ -314,11 +325,10 @@ def step_decennial(out: Path, log: FetchLog) -> None:
 
 
 def _step_decennial_tigerweb(out: Path, log: FetchLog) -> None:
-    where = f"STATE='{STATE_FIPS}' AND COUNTY='{COUNTY_FIPS}'"
     res = {}
     for yr, service in [(2010, "TIGERweb/tigerWMS_Census2010"), (2020, "TIGERweb/tigerWMS_Census2020")]:
         lid = _arcgis_layer_id(service, r"^County Subdivisions$")
-        feats = _arcgis_query(service, lid, where, "GEOID,NAME,POP100,HU100", geometry=False)
+        feats = _query_counties(service, lid, "GEOID,NAME,POP100,HU100", geometry=False)
         res[yr] = (pd.DataFrame([f["attributes"] for f in feats]), f"{TIGERWEB}/{service}/MapServer/{lid}")
     d20, src20 = res[2020]
     d10, src10 = res[2010]
@@ -328,7 +338,8 @@ def _step_decennial_tigerweb(out: Path, log: FetchLog) -> None:
                   on="geoid", how="left")
     df = df[df["pop_2020"].fillna(0) > 0].copy()
     df.insert(1, "municipality", df["census_name"].map(short_muni_name))
-    df["census_name"] = df["census_name"] + ", Essex County, New Jersey"
+    df.insert(2, "county", df["geoid"].str[2:5].map(COUNTIES))
+    df["census_name"] = df["census_name"] + ", " + df["county"] + " County, New Jersey"
     df["pop_change_2010_2020"] = df["pop_2020"] - df["pop_2010"]
     df["pct_change_2010_2020"] = (100 * df["pop_change_2010_2020"] / df["pop_2010"]).round(2)
     df = df.sort_values("geoid")
@@ -339,7 +350,7 @@ def _step_decennial_tigerweb(out: Path, log: FetchLog) -> None:
 
 
 def _step_decennial_api(out: Path, log: FetchLog) -> None:
-    gin = [f"state:{STATE_FIPS}", f"county:{COUNTY_FIPS}"]
+    gin = [f"state:{STATE_FIPS}", f"county:{','.join(COUNTIES)}"]
     d10 = census_get("2010/dec/sf1", ["P001001"], "county subdivision:*", gin)
     d20 = census_get("2020/dec/pl", ["P1_001N", "H1_001N"], "county subdivision:*", gin)
     d10["geoid"] = d10["state"] + d10["county"] + d10["county subdivision"]
@@ -351,6 +362,7 @@ def _step_decennial_api(out: Path, log: FetchLog) -> None:
         df[c] = _num(df[c])
     df = df[df["pop_2020"].fillna(0) > 0].copy()
     df.insert(1, "municipality", df["census_name"].map(short_muni_name))
+    df.insert(2, "county", df["geoid"].str[2:5].map(COUNTIES))
     df["pop_change_2010_2020"] = df["pop_2020"] - df["pop_2010"]
     df["pct_change_2010_2020"] = (100 * df["pop_change_2010_2020"] / df["pop_2010"]).round(2)
     df.to_csv(out / "decennial_municipalities.csv", index=False)
@@ -393,18 +405,28 @@ def _arcgis_query(service: str, layer: int, where: str, fields: str, geometry: b
     return feats
 
 
+def _query_counties(service: str, layer: int, fields: str, geometry: bool, **kw) -> list[dict]:
+    """Run one ArcGIS query per covered county (some older services mishandle COUNTY IN (...))."""
+    feats: list[dict] = []
+    for c in COUNTIES:
+        feats.extend(_arcgis_query(service, layer, f"STATE='{STATE_FIPS}' AND COUNTY='{c}'", fields, geometry, **kw))
+    return feats
+
+
 def step_boundaries(out: Path, log: FetchLog) -> None:
-    where = f"STATE='{STATE_FIPS}' AND COUNTY='{COUNTY_FIPS}'"
     for service in ["TIGERweb/Places_CouSub_ConCity_SubMCD", "Census2020/Places_CouSub_ConCity_SubMCD"]:
         try:
             lid = _arcgis_layer_id(service, r"^(2020 Census )?County Subdivisions$")
-            feats = _arcgis_query(service, lid, where, "*", geometry=True,
-                                  extra={"maxAllowableOffset": 0.0002, "geometryPrecision": 5})
+            feats = _query_counties(service, lid, "*", geometry=True,
+                                    extra={"maxAllowableOffset": 0.0002, "geometryPrecision": 5})
             if not feats:
                 raise RuntimeError("no features")
             for f in feats:
                 p = f["properties"]
                 p["municipality"] = short_muni_name(p.get("NAME", p.get("BASENAME", "")))
+                p["county"] = COUNTIES.get(str(p.get("COUNTY", p.get("GEOID", "")[2:5])))
+            # Drop water-only / zero-population county subdivisions so every feature is a real town.
+            feats = [f for f in feats if not str(f["properties"].get("NAME", "")).lower().startswith("county subdivisions not defined")]
             gj = {"type": "FeatureCollection", "features": feats}
             (out / "municipalities.geojson").write_text(json.dumps(gj))
             log.record("municipalities.geojson", source=f"{TIGERWEB}/{service}/MapServer/{lid}",
@@ -423,9 +445,11 @@ def step_gazetteer(out: Path, log: FetchLog) -> None:
         r = http_get(url)
         df = pd.read_csv(io.StringIO(r.text), sep="\t", dtype={"GEOID": str})
         df.columns = [c.strip() for c in df.columns]
-        df = df[df["GEOID"].str.startswith(STATE_FIPS + COUNTY_FIPS)]
+        df = df[df["GEOID"].str[:5].isin([STATE_FIPS + c for c in COUNTIES])]
         if kind == "cousubs":
             df.insert(1, "municipality", df["NAME"].map(short_muni_name))
+            df = df[~df["NAME"].str.lower().str.startswith("county subdivisions not defined")]
+        df.insert(2 if kind == "cousubs" else 1, "county", df["GEOID"].str[2:5].map(COUNTIES))
         df.to_csv(out / fname, index=False)
         log.record(fname, source=url, vintage="2020 Census Gazetteer", rows=len(df))
         log.log(f"  wrote {fname}: {len(df)} rows")
@@ -433,14 +457,13 @@ def step_gazetteer(out: Path, log: FetchLog) -> None:
 
 def step_blocks(out: Path, log: FetchLog) -> None:
     """2020 census blocks: internal point + total population, tagged with municipality."""
-    where = f"STATE='{STATE_FIPS}' AND COUNTY='{COUNTY_FIPS}'"
     feats = None
     src = ""
     for service in ["TIGERweb/Tracts_Blocks", "Census2020/Tracts_Blocks"]:
         try:
             lid = _arcgis_layer_id(service, r"^2020 Census Blocks$|^Census Blocks$")
-            feats = _arcgis_query(service, lid, where, "GEOID,POP100,HU100,INTPTLAT,INTPTLON", geometry=False,
-                                  page=2000)
+            feats = _query_counties(service, lid, "GEOID,POP100,HU100,INTPTLAT,INTPTLON", geometry=False,
+                                    page=2000)
             src = f"{TIGERWEB}/{service}/MapServer/{lid}"
             if feats:
                 break
@@ -455,6 +478,7 @@ def step_blocks(out: Path, log: FetchLog) -> None:
     df["lat"] = pd.to_numeric(df["lat"], errors="coerce")
     df["lon"] = pd.to_numeric(df["lon"], errors="coerce")
     df["tract_geoid"] = df["geoid"].str[:11]
+    df["county"] = df["geoid"].str[2:5].map(COUNTIES)
     df = df.dropna(subset=["lat", "lon"])
     # Tag municipality by point-in-polygon when boundaries exist.
     bpath = out / "municipalities.geojson"
@@ -502,6 +526,11 @@ GTFS_CANDIDATES = {
         "https://files.mobilitydatabase.org/mdb-509/latest.zip",
         "https://files.mobilitydatabase.org/mdb-509/mdb-509-202611280001/mdb-509-202611280001.zip",
     ],
+    # PATH (Port Authority Trans-Hudson): Newark, Harrison, Journal Square, Grove St, Exchange Pl, Newport, Hoboken.
+    "path": [
+        "https://files.mobilitydatabase.org/mdb-3696/latest.zip",
+        "https://files.mobilitydatabase.org/mdb-517/latest.zip",
+    ],
 }
 ROUTE_TYPE_MODE = {0: "light rail", 1: "subway", 2: "rail", 3: "bus"}
 
@@ -533,8 +562,8 @@ def step_gtfs(out: Path, log: FetchLog) -> None:
     df = pd.concat(frames, ignore_index=True)
     df.to_csv(out / "transit_stops.csv", index=False)
     log.record("transit_stops.csv", source="; ".join(sources),
-               vintage="NJ Transit GTFS schedule (Mobility Database mirror)", rows=len(df),
-               note="Derived from NJ TRANSIT GTFS; subject to NJ TRANSIT's developer data terms.")
+               vintage="NJ Transit bus and rail GTFS, PATH GTFS (Mobility Database mirror)", rows=len(df),
+               note="Derived from NJ TRANSIT and PATH GTFS; subject to NJ TRANSIT's developer data terms.")
     log.log(f"  wrote transit_stops.csv: {len(df)} stops")
 
 
@@ -546,13 +575,16 @@ def summarise_gtfs(z: zipfile.ZipFile, feed: str, gj: dict | None, log: FetchLog
     stops = read("stops.txt")
     stops["lat"] = pd.to_numeric(stops["stop_lat"])
     stops["lon"] = pd.to_numeric(stops["stop_lon"])
-    # Generous bounding box around Essex County first, then exact polygon test.
-    box = stops[(stops.lat.between(40.66, 40.92)) & (stops.lon.between(-74.39, -74.10))].copy()
+    # Generous bounding box around the covered counties first, then exact polygon test.
+    box = stops[(stops.lat.between(40.24, 40.96)) & (stops.lon.between(-74.67, -73.96))].copy()
     if gj is not None:
         box["municipality"] = assign_municipality(box["lat"].to_numpy(), box["lon"].to_numpy(), gj)
         box = box[box["municipality"].notna()].copy()
+        county_of = {f["properties"]["municipality"]: f["properties"].get("county") for f in gj["features"]}
+        box["county"] = box["municipality"].map(county_of)
     else:
         box["municipality"] = None
+        box["county"] = None
     ids = set(box["stop_id"])
     routes = read("routes.txt")
     trips = read("trips.txt", usecols=lambda c: c in {"trip_id", "route_id", "service_id"})
@@ -580,9 +612,12 @@ def summarise_gtfs(z: zipfile.ZipFile, feed: str, gj: dict | None, log: FetchLog
     box["weekday_trips"] = box["stop_id"].map(trips_per_stop).fillna(0).astype(int)
     rt = pd.to_numeric(box["route_type"], errors="coerce")
     box["mode"] = rt.map(ROUTE_TYPE_MODE).fillna("rail" if feed == "rail" else "bus")
+    if feed == "path":
+        box["mode"] = "path"
+        box = box[box["stop_id"].isin(set(st["stop_id"]))]  # drop parent/place records with no service
     box["feed"] = feed
-    log.log(f"  GTFS {feed}: {len(box)} stops in Essex County")
-    cols = ["stop_id", "stop_name", "lat", "lon", "mode", "feed", "routes", "weekday_trips", "municipality"]
+    log.log(f"  GTFS {feed}: {len(box)} stops in the covered counties")
+    cols = ["stop_id", "stop_name", "lat", "lon", "mode", "feed", "routes", "weekday_trips", "municipality", "county"]
     return box[cols]
 
 
