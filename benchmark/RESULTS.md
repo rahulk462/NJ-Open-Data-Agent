@@ -9,35 +9,87 @@ now rank all 80 towns, so their gold answers changed). q154-q199 are new: about 
 new clarify ("the county", no distance, "the PATH station") and refuse cases (Paterson, Hackensack,
 Morristown, crime, schools). Raw results: `results/*.jsonl`, summary: `results/summary.md`.
 
-| Config | Classif. | Datasets | Answer acc. | Overall | Abstain when should | Answered unanswerable | Confident wrong | Over-abstain | Errors | s/question |
-|---|---|---|---|---|---|---|---|---|---|---|
-| rules | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
-| gemini:no_ret | 97.5 | 97.0 | 93.9 | 95.0 | 100.0 | 0.0 | 2.5 | 1.8 | 1.0 | 10.5 |
+| Config | Done | Classif. | Datasets | Answer acc. | Overall | Abstain when should | Answered unanswerable | Confident wrong | Over-abstain | Errors | s/question |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| rules | 199/199 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
+| qwen2.5-1.5b:full | 199/199 | 77.4 | 65.2 | 53.0 | 49.7 | 37.1 | 34.3 | 29.6 | 1.2 | 19.1 | 6.3 |
+| qwen2.5-1.5b:no_cls | 199/199 | 75.9 | 67.7 | 54.9 | 49.2 | 22.9 | 45.7 | 32.2 | 1.2 | 17.6 | 6.0 |
+| qwen2.5-1.5b:no_ret | 199/199 | 77.4 | 66.5 | 54.9 | 51.8 | 40.0 | 34.3 | 25.1 | 1.2 | 21.6 | 4.1 |
+| qwen2.5-1.5b:bare | 199/199 | 72.4 | 75.6 | 57.9 | 50.3 | 14.3 | 42.9 | 31.2 | 1.2 | 17.6 | 3.3 |
+| qwen2.5-3b:full | 199/199 | 80.4 | 76.8 | 57.9 | 60.3 | 85.7 | 14.3 | 23.6 | 9.8 | 5.5 | 11.9 |
+| qwen2.5-3b:no_cls | 199/199 | 79.4 | 82.3 | 60.4 | 61.8 | 85.7 | 14.3 | 25.1 | 5.5 | 5.5 | 10.9 |
+| qwen2.5-3b:no_ret | 199/199 | 80.4 | 80.5 | 67.1 | 68.3 | 80.0 | 20.0 | 24.6 | 4.3 | 2.5 | 6.8 |
+| qwen2.5-3b:bare | 199/199 | 84.4 | 87.8 | 68.9 | 69.3 | 85.7 | 14.3 | 23.6 | 1.2 | 3.5 | 5.4 |
+| gemini:no_ret | 199/199 | 97.5 | 97.0 | 93.9 | 95.0 | 100.0 | 0.0 | 2.5 | 1.8 | 1.0 | 10.5 |
+
+Accuracy by category (%):
 
 | Config | lookup | spatial | comparison | clarify | out of scope |
 |---|---|---|---|---|---|
 | rules | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 |
+| qwen2.5-1.5b:full | 71.0 | 58.9 | 21.7 | 27.8 | 41.2 |
+| qwen2.5-1.5b:no_cls | 69.4 | 64.3 | 23.9 | 11.1 | 35.3 |
+| qwen2.5-1.5b:no_ret | 69.4 | 69.6 | 17.4 | 33.3 | 41.2 |
+| qwen2.5-1.5b:bare | 74.2 | 69.6 | 21.7 | 11.1 | 17.6 |
+| qwen2.5-3b:full | 72.6 | 64.3 | 30.4 | 55.6 | 88.2 |
+| qwen2.5-3b:no_cls | 75.8 | 76.8 | 19.6 | 55.6 | 82.4 |
+| qwen2.5-3b:no_ret | 82.3 | 69.6 | 43.5 | 61.1 | 88.2 |
+| qwen2.5-3b:bare | 79.0 | 85.7 | 34.8 | 61.1 | 82.4 |
 | gemini:no_ret | 95.2 | 94.6 | 91.3 | 100.0 | 100.0 |
 
 `gemini:no_ret` is the configuration the website uses (classification on, retrieval off), run with
 gemini-3.5-flash-lite on the free tier. Only that Gemini configuration was rerun, to stay within one day of
-free quota (the same key serves the live site). The local Qwen 2.5 runs (1.5B and 3B, four variants each)
-are added in a follow-up.
+free quota (the same key serves the live site). Qwen 2.5 Instruct 1.5B and 3B (4-bit GGUF, llama.cpp on a
+4-core CPU, temperature 0, schema-constrained JSON) ran all four variants.
 
-Findings so far:
+Paired tests on the same 199 questions (`compare.py`; exact McNemar test on per-question correctness):
+
+| Comparison | Correct (of 199) | Only A right / only B right | McNemar p | Confident wrong answers A vs B |
+|---|---|---|---|---|
+| qwen2.5-1.5b:full vs qwen2.5-1.5b:no_cls | 99 vs 98 | 11 / 10 | 1.000 | 59 vs 64 |
+| qwen2.5-1.5b:full vs qwen2.5-1.5b:no_ret | 99 vs 103 | 8 / 12 | 0.503 | 59 vs 50 |
+| qwen2.5-1.5b:full vs qwen2.5-1.5b:bare | 99 vs 100 | 17 / 18 | 1.000 | 59 vs 62 |
+| qwen2.5-3b:full vs qwen2.5-3b:no_cls | 120 vs 123 | 9 / 12 | 0.664 | 47 vs 50 |
+| qwen2.5-3b:full vs qwen2.5-3b:no_ret | 120 vs 136 | 5 / 21 | 0.002 | 47 vs 49 |
+| qwen2.5-3b:full vs qwen2.5-3b:bare | 120 vs 138 | 5 / 23 | 0.001 | 47 vs 47 |
+| qwen2.5-3b:full vs qwen2.5-1.5b:full | 120 vs 99 | 39 / 18 | 0.008 | 47 vs 59 |
+| rules vs qwen2.5-3b:full | 199 vs 120 | 79 / 0 | 0.000 | 0 vs 47 |
+| qwen2.5-3b:no_ret vs gemini:no_ret | 136 vs 189 | 3 / 56 | <0.001 | 49 vs 5 |
+
+Correct answers on the 46 new questions (q154-q199) and on the original 153:
+
+| Config | New 46 | Original 153 |
+|---|---|---|
+| rules | 46 | 153 |
+| gemini:no_ret | 44 | 145 |
+| qwen2.5-3b:no_ret | 37 | 99 |
+| qwen2.5-3b:bare | 33 | 105 |
+| qwen2.5-3b:full | 27 | 93 |
+| qwen2.5-1.5b:bare | 22 | 78 |
+| qwen2.5-1.5b:full | 27 | 72 |
+
+Findings:
 
 1. **Gemini held up when the scope quadrupled**: 95.0% overall (96.1% on the Essex-only set), no answers to
-   unanswerable questions, 5 confident wrong answers out of 199. On the 46 new questions it got 44 right
-   (the two misses: "Which town in Hudson County has the highest poverty rate?" ranked raw counts, and it
-   refused the Union County unemployment rate). The longer prompt, which now lists 80 towns by county, did
-   not hurt.
-2. **Its errors are the same kinds as before**: dropping `stat: "percent"` on "highest share/rate" rankings
-   (4 questions), refusing unemployment questions as "not loaded" (3), coordinates passed inside the
-   location string (2), and "train station" read as rail + light rail + PATH (q076).
-3. **The rules baseline's 100% is not a fair score.** While adding the new counties, its misses on this
+   unanswerable questions, 5 confident wrong answers out of 199, and 44 of the 46 new questions right. The
+   longer prompt, which now lists 80 towns by county, did not hurt.
+2. **Catalog retrieval hurts Qwen 3B, now clearly**: removing it raised accuracy from 60.3% to 68.3%
+   (p = 0.002), and removing both retrieval and classification to 69.3% (p = 0.001). On the Essex-only set
+   the same effect was borderline (p = 0.035). This is the most robust result so far.
+3. **The classification step still makes no measurable accuracy difference** for either Qwen model
+   (3B: 120 vs 123 correct, p = 0.66; 1.5B: 99 vs 98, p = 1.0). For Qwen 1.5B it raises correct abstention
+   (37% vs 23% with retrieval on), as before, but the 1.5B model still answers about a third of the
+   questions it should refuse or ask back on.
+4. **Model size still dominates**: Qwen 1.5B ~50% < Qwen 3B 60-69% (p = 0.008 at matched settings) <
+   Gemini Flash-Lite 95% (p < 0.001 vs the best Qwen 3B). The small models did slightly worse than on the
+   Essex-only set (3B full 62.7% -> 60.3%, 1.5B full 53.6% -> 49.7%), mostly on comparisons, where they
+   must now choose a county filter and a statistic.
+5. **Gemini's errors are the same kinds as before**: dropping `stat: "percent"` on "highest share/rate"
+   rankings (4 questions), refusing unemployment questions as "not loaded" (3), coordinates passed inside
+   the location string (2), and "train station" read as rail + light rail + PATH (q076).
+6. **The rules baseline's 100% is not a fair score.** While adding the new counties, its misses on this
    question set were fixed (youngest/densely/"added"/"faster" phrasings, a "West New York" vs "New York"
-   clash, "Morristown station"), so it is now tuned on these exact questions. Treat it as an upper bound,
-   not a result.
+   clash, "Morristown station"), so it is tuned on these exact questions. Treat it as an upper bound.
 
 ## Essex County only, 153 questions, 2026-12-03 (archived)
 

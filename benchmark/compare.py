@@ -1,4 +1,4 @@
-"""Paired comparisons between configurations (same 153 questions): exact McNemar test on
+"""Paired comparisons between configurations (same question set): exact McNemar test on
 per-question correctness, and the change in confident wrong answers."""
 from __future__ import annotations
 
@@ -53,7 +53,7 @@ def compare(a: str, b: str, qs) -> str | None:
 
 def main():
     qs = [json.loads(l) for l in (HERE / "questions.jsonl").read_text().splitlines()]
-    lines = ["| Comparison | Correct (of 153) | Only A right / only B right | McNemar p | Confident wrong answers A vs B |",
+    lines = [f"| Comparison | Correct (of {len(qs)}) | Only A right / only B right | McNemar p | Confident wrong answers A vs B |",
              "|---|---|---|---|---|"]
     models = ["qwen2.5-1.5b", "qwen2.5-3b"] + sorted({p.stem.split("__")[0] for p in (HERE / "results").glob("gemini*__*.jsonl")})
     for m in models:
