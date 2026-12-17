@@ -5,7 +5,13 @@ workers_dev = true
 
 [vars]
 # Tried in order; free-tier quotas are per model. The first is the model the benchmark used.
-GEMINI_MODELS = "gemini-3.5-flash-lite,gemini-3.5-flash,gemini-3.1-flash-lite"
+# gemini-3.1-flash-lite is second because it is the fastest under load (Dec 2026: under 1 s, while
+# 3.5-flash-lite took 5-10 s and 3.5-flash often hung for over a minute).
+GEMINI_MODELS = "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.5-flash"
+# Speed: if a model hasn't answered after HEDGE_MS, the next one is asked too and the first answer wins;
+# no single call may take longer than MODEL_TIMEOUT_MS.
+HEDGE_MS = "3000"
+MODEL_TIMEOUT_MS = "25000"
 
 # Daily Gemini allowance per visitor (one IP address), reset at midnight US Eastern time.
 # Change these numbers and push to main (or re-run the deploy workflow) to apply.

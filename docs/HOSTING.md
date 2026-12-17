@@ -14,7 +14,10 @@ visitor's browser                                         free services
   same "classification on, retrieval off" setting the site uses). The key never reaches the browser. The relay only
   accepts the agent's own two prompts (checked by hash), only from the site's origin, with short outputs and
   12 calls per visitor per minute, plus a daily allowance per visitor (see below). Free-tier quotas are per model, so the relay tries gemini-3.5-flash-lite
-  (benchmarked), then gemini-3.5-flash, then gemini-3.1-flash-lite. When all are used up, the site answers with the in-browser
+  (benchmarked), then gemini-3.1-flash-lite, then gemini-3.5-flash. Free-tier Gemini is often slow or hangs under load,
+  so the calls are hedged: if a model hasn't answered after 3 seconds the next one is asked too and the first answer wins (twice through the list),
+  a model that fails hands over at once, and no call waits more than 25 seconds (HEDGE_MS and MODEL_TIMEOUT_MS in
+  relay/wrangler.toml). When all are used up, the site answers with the in-browser
   model if one is loaded, otherwise with the rules agent, and says so.
 * **Qwen 2.5 in the browser** (WebLLM): free for everyone, no key. First use downloads the model (about
   2 GB for 3B, 1 GB for 1.5B) into the browser cache. Needs WebGPU: desktop Chrome or Edge, recent Safari.

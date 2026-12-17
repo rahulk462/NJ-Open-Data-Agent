@@ -63,9 +63,10 @@ async function callGemini(req, attempt = 1) {
     r = await fetch(cfg.relay_url, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ system: req.system, user: req.user, max_tokens: req.max_tokens }),
+      signal: AbortSignal.timeout(60000),
     });
   } catch (e) {
-    throw new LLMUnavailable("the Gemini relay could not be reached");
+    throw new LLMUnavailable(e && e.name === "TimeoutError" ? "Gemini took over a minute to answer" : "the Gemini relay could not be reached");
   }
   const js = await r.json().catch(() => ({}));
   if (r.status === 429 && js.error === "visitor_limit") {
@@ -74,6 +75,7 @@ async function callGemini(req, attempt = 1) {
     throw new GeminiLimitReached(geminiLimit);
   }
   // Free-tier Gemini is sometimes briefly busy (503) or rate-limited per minute: retry twice before falling back.
+  // Not after a timeout (504): the relay already waited on every model, so fall back straight away.
   const transient = r.status === 502 || r.status === 503 || (r.status === 429 && js.error === "quota" && !js.daily);
   if (transient && attempt < 3) {
     await new Promise((res) => setTimeout(res, 1500 * attempt));
