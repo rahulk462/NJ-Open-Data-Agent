@@ -19,8 +19,14 @@
 //   DAILY_TOKEN_LIMIT    Gemini tokens (input + output, as Gemini reports them) per visitor per day (default 30000)
 //   MAX_INPUT_CHARS      longest user message accepted in one call (default 8000, about 2,000 tokens)
 //   MAX_OUTPUT_TOKENS    output cap for one call (default 1200)
+// Speed (optional):
+//   HEDGE_MS             if a model hasn't answered after this long, also ask the next one (default 3000)
+//   MODEL_TIMEOUT_MS     give up on one model's call after this long (default 25000)
 
-const DEFAULTS = { DAILY_REQUEST_LIMIT: 40, DAILY_TOKEN_LIMIT: 30000, MAX_INPUT_CHARS: 8000, MAX_OUTPUT_TOKENS: 1200 };
+const DEFAULTS = {
+  DAILY_REQUEST_LIMIT: 40, DAILY_TOKEN_LIMIT: 30000, MAX_INPUT_CHARS: 8000, MAX_OUTPUT_TOKENS: 1200,
+  HEDGE_MS: 3000, MODEL_TIMEOUT_MS: 25000,
+};
 
 function setting(env, name) {
   const v = Number(env[name]);
@@ -171,45 +177,93 @@ export default {
       return reply(payload, status, h);
     };
 
-    // Try each model in turn: free-tier quotas are per model, so when one is used up for the day
-    // (or briefly overloaded) the next one usually still answers.
-    let last = { error: "upstream", message: "no Gemini model answered" }, lastStatus = 502;
-    for (const m of models) {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: system }] },
-          contents: [{ role: "user", parts: [{ text: user }] }],
-          generationConfig: { temperature: 0, maxOutputTokens: maxOutput, responseMimeType: "application/json" },
-        }),
-      });
-      const raw = await r.text();
-      if (r.ok) {
-        try {
-          const js = JSON.parse(raw);
-          const text = js.candidates[0].content.parts.map((p) => p.text || "").join("");
-          const tokens = (js.usageMetadata && js.usageMetadata.totalTokenCount) || Math.ceil((system.length + user.length + text.length) / 4);
-          return done({ text, model: m, tokens });
-        } catch {
-          last = { error: "empty response", message: raw.slice(0, 300) };
-          lastStatus = 502;
-          continue;
-        }
-      }
-      if (r.status === 429) {
-        const daily = /PerDay|per day|daily/i.test(raw);
-        last = { error: "quota", daily, message: daily ? "The free Gemini quota for today is used up." : "Gemini is busy right now." };
-        lastStatus = 429;
-        continue;
-      }
-      if (r.status === 404 || r.status >= 500) {
-        last = { error: "upstream", status: r.status, message: `Gemini returned HTTP ${r.status}`, detail: raw.slice(0, 300) };
-        lastStatus = 502;
-        continue;
-      }
-      return fail({ error: "upstream", status: r.status, message: `Gemini returned HTTP ${r.status}`, detail: raw.slice(0, 300) }, 502);
-    }
-    return fail(last, lastStatus);
+    // Ask the models in order, hedged: free-tier Gemini is often slow or hangs under load, so if the
+    // current model hasn't answered after HEDGE_MS the next one is asked too, and the first answer wins
+    // (the others are cancelled). The list is gone through twice. A model that fails (quota, 503) hands over to the next at once, and
+    // no call may take longer than MODEL_TIMEOUT_MS. Quotas are per model, so this costs no shared quota.
+    const geminiBody = JSON.stringify({
+      systemInstruction: { parts: [{ text: system }] },
+      contents: [{ role: "user", parts: [{ text: user }] }],
+      generationConfig: { temperature: 0, maxOutputTokens: maxOutput, responseMimeType: "application/json" },
+    });
+    const ask = (m, signal) => askGemini(m, geminiBody, env.GEMINI_API_KEY, signal, setting(env, "MODEL_TIMEOUT_MS"), system.length + user.length);
+    // Two rounds through the list: a call that hangs or gets a 503 usually succeeds when simply asked again.
+    const r = await firstAnswer([...models, ...models], ask, setting(env, "HEDGE_MS"));
+    if (r.ok) return done({ text: r.text, model: r.model, tokens: r.tokens });
+    const { status = 502, ...payload } = r.error || { error: "upstream", message: "no Gemini model answered" };
+    return fail(payload, status);
   },
 };
+
+// One Gemini call. Never throws: returns { ok: true, text, tokens, model } or { ok: false, error }.
+async function askGemini(model, body, key, signal, timeoutMs, chars) {
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort("timeout"), timeoutMs);
+  const stop = () => ac.abort("cancelled");
+  signal.addEventListener("abort", stop);
+  try {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body, signal: ac.signal,
+    });
+    const raw = await r.text();
+    if (r.ok) {
+      try {
+        const js = JSON.parse(raw);
+        const text = js.candidates[0].content.parts.map((p) => p.text || "").join("");
+        const tokens = (js.usageMetadata && js.usageMetadata.totalTokenCount) || Math.ceil((chars + text.length) / 4);
+        return { ok: true, text, tokens, model };
+      } catch {
+        return { ok: false, error: { status: 502, error: "empty response", message: raw.slice(0, 300) } };
+      }
+    }
+    if (r.status === 429) {
+      const daily = /PerDay|per day|daily/i.test(raw);
+      return { ok: false, error: { status: 429, error: "quota", daily, message: daily ? "The free Gemini quota for today is used up." : "Gemini is busy right now." } };
+    }
+    return { ok: false, error: { status: 502, error: "upstream", upstream_status: r.status, message: `Gemini returned HTTP ${r.status}`, detail: raw.slice(0, 300) } };
+  } catch {
+    if (ac.signal.reason === "timeout") {
+      return { ok: false, error: { status: 504, error: "timeout", message: `Gemini (${model}) took longer than ${Math.round(timeoutMs / 1000)} seconds.` } };
+    }
+    return { ok: false, error: { status: 502, error: "upstream", message: `Could not reach Gemini (${model}).` } };
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener("abort", stop);
+  }
+}
+
+// Runs call(model, signal) for the models in order: the next one starts when the current one fails, or
+// when hedgeMs pass without any answer. Resolves with the first success (cancelling the rest), or with
+// the last failure once every model has failed.
+export function firstAnswer(models, call, hedgeMs) {
+  return new Promise((resolve) => {
+    let next = 0, running = 0, finished = false, last = null, timer = null;
+    const controllers = [];
+    const launch = () => {
+      clearTimeout(timer);
+      if (finished) return;
+      if (next >= models.length) {
+        if (running === 0) { finished = true; resolve(last || { ok: false }); }
+        return;
+      }
+      const ac = new AbortController();
+      controllers.push(ac);
+      running++;
+      timer = setTimeout(launch, hedgeMs);
+      call(models[next++], ac.signal).then((r) => {
+        running--;
+        if (finished) return;
+        if (r.ok) {
+          finished = true;
+          clearTimeout(timer);
+          controllers.forEach((c) => c.abort());
+          resolve(r);
+        } else {
+          last = r;
+          launch();
+        }
+      });
+    };
+    launch();
+  });
+}

@@ -111,3 +111,42 @@ test("without the USAGE binding the relay still works", async () => {
   assert.equal((await ask(e)).status, 200);
   assert.equal((await ask(e)).status, 200);
 });
+
+test("a slow model is hedged: the next model answers and wins", async () => {
+  const seen = [];
+  globalThis.fetch = (url, init) => {
+    seen.push(url.match(/models\/([^:]+)/)[1]);
+    const ok = () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: url.includes("fast") ? "{\"m\":\"fast\"}" : "{}" }] } }], usageMetadata: { totalTokenCount: 10 } }));
+    if (url.includes("slow")) {
+      return new Promise((res, rej) => {
+        const t = setTimeout(() => res(ok()), 5000);
+        init.signal.addEventListener("abort", () => { clearTimeout(t); rej(new Error("aborted")); });
+      });
+    }
+    return Promise.resolve(ok());
+  };
+  const t0 = Date.now();
+  const r = await ask(env({ GEMINI_MODELS: "slow,fast", HEDGE_MS: "50" }));
+  const js = await r.json();
+  assert.equal(r.status, 200);
+  assert.equal(js.model, "fast");
+  assert.ok(Date.now() - t0 < 1000);
+  assert.deepEqual(seen, ["slow", "fast"]);
+});
+
+test("a hung model times out and the next is tried; all hung gives 504", async () => {
+  globalThis.fetch = (url, init) => new Promise((res, rej) => init.signal.addEventListener("abort", () => rej(new Error("aborted"))));
+  const r = await ask(env({ GEMINI_MODELS: "a,b", HEDGE_MS: "10000", MODEL_TIMEOUT_MS: "50" }));
+  assert.equal(r.status, 504);
+  assert.equal((await r.json()).error, "timeout");
+});
+
+test("a failing model hands over at once, without waiting for the hedge", async () => {
+  globalThis.fetch = async (url) => url.includes("bad") ? new Response("{}", { status: 503 })
+    : new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: "{}" }] } }], usageMetadata: { totalTokenCount: 10 } }));
+  const t0 = Date.now();
+  const r = await ask(env({ GEMINI_MODELS: "bad,good", HEDGE_MS: "10000" }));
+  assert.equal(r.status, 200);
+  assert.equal((await r.json()).model, "good");
+  assert.ok(Date.now() - t0 < 1000);
+});
