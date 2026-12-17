@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT))
 
 DATA_FILES = ["acs_county.csv", "acs_municipalities.csv", "acs_tracts.csv", "blocks_2020.csv",
               "decennial_municipalities.csv", "gazetteer_municipalities.csv", "gazetteer_tracts.csv",
-              "manifest.json", "municipalities.geojson", "transit_stops.csv"]
+              "manifest.json", "municipalities.geojson", "transit_stops.csv", "walkability_blockgroups.csv"]
 
 
 def prompt_hashes() -> str:

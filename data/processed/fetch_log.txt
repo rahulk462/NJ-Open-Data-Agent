@@ -16,3 +16,5 @@
 [02:20:58]   GTFS path: trying https://files.mobilitydatabase.org/mdb-3696/latest.zip
 [02:20:59]   GTFS path: 16 stops in the covered counties
 [02:20:59]   wrote transit_stops.csv: 6378 stops
+[14:24:00] == step walkability
+[14:24:07]   wrote walkability_blockgroups.csv: 2056 block groups; 18 blocks matched to the nearest one

@@ -138,7 +138,7 @@ def _fmt(v: float, kind: str = "count") -> str:
         return "$" + f"{v:,.0f}"
     if kind == "pct":
         return f"{v:.1f}%"
-    if kind == "median":
+    if kind in ("median", "walk"):
         return f"{v:.1f}"
     return f"{v:,.0f}"
 
@@ -302,6 +302,16 @@ def _muni_table(source: str, measure: str, stat: str, county: str | None = None
                            "moe": np.nan})
         kind = "pct" if measure == "pct_change" else "count"
         return df, DECENNIAL_MEASURES[measure], kind, ["decennial_municipalities"]
+    if source == "walkability" or measure in WALK_MEASURES:
+        if measure not in WALK_MEASURES:
+            raise ToolError(f"Unknown walkability measure {measure!r}. Options: {', '.join(WALK_MEASURES)}")
+        w = store.walkability_munis()
+        w = w[~w["municipality"].str.endswith(" County")]
+        if county:
+            w = w[w["county"] == county]
+        df = pd.DataFrame({"municipality": w["municipality"], "county": w["county"], "value": w[measure], "moe": np.nan})
+        return df, WALK_MEASURES[measure], ("walk" if measure == "walk_index" else "pct"), \
+            ["epa_walkability", "census_blocks_2020"]
     m = MEASURES.get(measure)
     if m is None:
         raise ToolError(f"Unknown measure {measure!r}")
@@ -324,10 +334,12 @@ def rank_municipalities(measure: str, source: str = "acs", stat: str = "count", 
                         n: int = 1, county: str | None = None) -> ToolResult:
     """Rank the municipalities of one county, or of all four, on a measure. order: highest|lowest."""
     county = _check_county_arg(county)
-    if source not in ("acs", "decennial"):
+    if source not in ("acs", "decennial", "walkability"):
         source = "decennial" if measure in DECENNIAL_MEASURES else "acs"
     if measure in DECENNIAL_MEASURES:
         source = "decennial"
+    if measure in WALK_MEASURES:
+        source = "walkability"
     df, label, kind, ds = _muni_table(source, measure, stat, county)
     asc = order.lower().startswith(("low", "small", "least", "asc", "fewest", "min"))
     df = df.dropna(subset=["value"]).sort_values("value", ascending=asc).reset_index(drop=True)
@@ -343,7 +355,7 @@ def rank_municipalities(measure: str, source: str = "acs", stat: str = "count", 
              + (f" (±{_fmt(r.moe, kind)})" if pd.notna(r.moe) else "") for i, r in top.iterrows()]
     word = "lowest" if asc else "highest"
     text = f"Towns in {_scope_label(county)} with the {word} {label}:\n" + "\n".join(lines)
-    unc = "Decennial counts have no sampling error." if source == "decennial" else ""
+    unc = {"decennial": "Decennial counts have no sampling error.", "walkability": WALK_CAVEAT}.get(source, "")
     if source == "acs" and n >= 1 and len(df) > n:
         a, b = df.iloc[n - 1], df.iloc[n]
         if pd.notna(a.moe) and pd.notna(b.moe):
@@ -367,10 +379,16 @@ def compare_places(places_: list[str], measure: str, source: str = "acs", stat: 
         raise ToolError("compare_places needs a list of at least two places")
     if measure in DECENNIAL_MEASURES:
         source = "decennial"
-    if source not in ("acs", "decennial"):
+    if measure in WALK_MEASURES:
+        source = "walkability"
+    if source not in ("acs", "decennial", "walkability"):
         source = "acs"
     df, label, kind, ds = _muni_table(source, measure, stat)
-    if source == "acs":
+    if source == "walkability":
+        w = store.walkability_munis()
+        w = w[w["municipality"].str.endswith(" County")]
+        df = pd.concat([df, pd.DataFrame({"municipality": w["municipality"], "value": w[measure], "moe": np.nan})])
+    elif source == "acs":
         m = MEASURES[measure]
         st = stat if (stat != "percent" or m.denominator) else "count"
         extra = []
@@ -397,8 +415,11 @@ def compare_places(places_: list[str], measure: str, source: str = "acs", stat: 
     winner = rows_sorted[0]
     lines = [f"{r.municipality}: {_fmt(r.value, kind)}" + (f" (±{_fmt(r.moe, kind)})" if pd.notna(r.moe) else "")
              for r in rows]
-    text = f"{label.capitalize()}: " + "; ".join(lines) + f". {winner.municipality} is highest."
-    unc = "Decennial counts have no sampling error."
+    text = f"{label[:1].upper() + label[1:]}: " + "; ".join(lines) + f". {winner.municipality} is highest."
+    if source == "walkability" and measure == "walk_index" and len(rows_sorted) >= 2 \
+            and rows_sorted[0].value - rows_sorted[1].value < 1:
+        text += " The gap is under 1 point on the 1-20 scale, which is small."
+    unc = WALK_CAVEAT if source == "walkability" else "Decennial counts have no sampling error."
     if source == "acs" and len(rows_sorted) >= 2:
         a, b = rows_sorted[0], rows_sorted[1]
         if pd.notna(a.moe) and pd.notna(b.moe):
@@ -571,12 +592,105 @@ def transit_coverage(place: str, mode: str = "any", radius_mi: float = 0.25, gro
              "points": s[["lat", "lon", "stop_name", "mode"]].head(3000).to_dict("records")})
 
 
+WALK_MEASURES = {
+    "walk_index": "EPA National Walkability Index (1 = least, 20 = most walkable; population-weighted)",
+    "pct_most_walkable": "share of residents in the EPA's 'most walkable' block groups (index above 15.25)",
+    "pct_least_walkable": "share of residents in the EPA's 'least walkable' block groups (index 5.75 or below)",
+}
+WALK_CAVEAT = ("The EPA index (Smart Location Database v3) scores each 2010 block group against every US block group "
+               "on street intersection density, distance to the nearest transit stop and the mix of jobs and homes, "
+               "from 2017-2020 inputs. It does not measure sidewalks, crossings, traffic safety, hills or shops' "
+               "opening hours, and no margin of error is published. Town figures weight each block group by its "
+               "2020 census population.")
+
+
+def _walk_components(row) -> str:
+    return (f"street intersection density {row['intersection_rank']:.1f}/20, closeness to transit "
+            f"{row['transit_distance_rank']:.1f}/20, mix of jobs and homes {row['job_mix_rank']:.1f}/20")
+
+
+def walkability(place: str | None = None, location: str | None = None, radius_mi: float = 0.5,
+                lat: float | None = None, lon: float | None = None) -> ToolResult:
+    """How walkable a town, a county, or the area around a station/point is, with car-free context."""
+    if not place and not location and (lat is None or lon is None):
+        raise ToolError("Give a place (town or county) or a location (station, town center or lat/lon).")
+    steps: list[str] = []
+    if place and not location and lat is None:
+        county = _county_or_none(place)
+        name = f"{county} County" if county else _resolve_muni(place)
+        w = store.walkability_munis()
+        row = w[w["municipality"] == name].iloc[0]
+        v = float(row["walk_index"])
+        steps += [f"Resolved place: {name}",
+                  f"Linked its 2020 census blocks to {int(row['block_groups'])} EPA block groups",
+                  "Averaged the walkability index, weighting each block group by its 2020 population"]
+        text = (f"{name} scores {v:.1f} out of 20 on the EPA National Walkability Index ({store.walk_category(v)}). "
+                f"{row['pct_most_walkable']:.0f}% of residents live in the EPA's most walkable block groups and "
+                f"{row['pct_least_walkable']:.0f}% in the least walkable. Sub-scores: {_walk_components(row)}.")
+        # car-free context: households without a vehicle (ACS) and residents near a transit stop
+        datasets = ["epa_walkability", "census_blocks_2020", "acs_municipalities", "nj_transit_stops"]
+        try:
+            nv = acs_lookup(name, "no_vehicle_households", "percent")
+            cov = transit_coverage(name, "any", 0.25)
+            text += (f" For people without a car: {nv.value:.1f}% (±{nv.moe:.1f} points) of households have no vehicle, "
+                     f"and {cov.value:.1f}% of residents live within a quarter mile (about a 5-minute walk) of a bus, "
+                     f"train, light rail or PATH stop.")
+            steps += ["Looked up the share of households without a vehicle (ACS 2020-2024, table B08201)",
+                      "Measured the share of residents within 0.25 mi (straight line) of any transit stop"]
+        except ToolError:
+            pass
+        rank = w[~w["municipality"].str.endswith(" County")].sort_values("walk_index", ascending=False)
+        if not county:
+            pos = int((rank["municipality"] == name).to_numpy().argmax()) + 1
+            text += f" It ranks {pos} of {len(rank)} towns in the four counties on the index."
+        return ToolResult(text=text, value=round(v, 2), unit="index", datasets=datasets, steps=steps,
+                          uncertainty=WALK_CAVEAT, entities=[name],
+                          table=[{k: (round(float(row[k]), 2) if k != "municipality" and k != "county" else row[k])
+                                  for k in w.columns}],
+                          map={"munis": [name] if not county else _county_munis(name),
+                               "choropleth": rank[["municipality", "walk_index"]].rename(
+                                   columns={"walk_index": "value"}).round(2).to_dict("records"),
+                               "label": "EPA walkability index"})
+    try:
+        r = float(radius_mi)
+    except (TypeError, ValueError):
+        raise ToolError("radius_mi must be a number of miles")
+    if not 0 < r <= 3:
+        raise ToolError("radius_mi must be between 0 and 3 miles")
+    la, lo, desc, ds = _resolve_location(location or place, lat, lon)
+    b = store.blocks_walk()
+    d = haversine_miles(la, lo, b["lat"].to_numpy(), b["lon"].to_numpy())
+    inside = b[(d <= r) & (b["pop"] > 0)]
+    if inside.empty:
+        raise ToolError(f"No populated census blocks within {r:g} miles of {desc}; try a larger radius.")
+    row = store._walk_summary(inside, pd.Series("x", index=inside.index)).iloc[0]
+    v = float(row["walk_index"])
+    s = store.stops()
+    ns = int((haversine_miles(la, lo, s["lat"].to_numpy(), s["lon"].to_numpy()) <= r).sum())
+    text = (f"The area within {r:g} mile{'s' if r != 1 else ''} of {desc} scores {v:.1f} out of 20 on the EPA National "
+            f"Walkability Index ({store.walk_category(v)}), averaged over {int(row['pop_2020']):,} residents in "
+            f"{int(row['block_groups'])} block groups. {row['pct_most_walkable']:.0f}% of them live in the most walkable "
+            f"block groups. Sub-scores: {_walk_components(row)}. There are {ns:,} transit stops in that circle.")
+    return ToolResult(text=text, value=round(v, 2), unit="index",
+                      datasets=sorted(set(ds + ["epa_walkability", "census_blocks_2020", "nj_transit_stops"])),
+                      steps=[f"Located {desc} at {la:.5f}, {lo:.5f}",
+                             f"Selected the {len(inside)} populated 2020 census blocks within {r:g} miles",
+                             "Averaged the EPA walkability index of their block groups, weighted by population",
+                             f"Counted transit stops within {r:g} miles"],
+                      uncertainty=WALK_CAVEAT, table=[{k: round(float(v_), 2) for k, v_ in row.items()}],
+                      map={"center": [la, lo], "radius_mi": r, "label": desc})
+
+
 DATAFRAMES = {
     "acs_tracts": lambda: _with_pcts(store.acs("tract")),
     "acs_municipalities": lambda: _with_pcts(store.acs("municipality")),
     "decennial_municipalities": store.decennial,
     "nj_transit_stops": store.stops,
+    "walkability_blockgroups": store.walkability,
+    "walkability_municipalities": lambda: store.walkability_munis().pipe(
+        lambda d: d[~d["municipality"].str.endswith(" County")]),
 }
+_DF_CATALOG = {"walkability_blockgroups": "epa_walkability", "walkability_municipalities": "epa_walkability"}
 OPS = {"<": lambda a, b: a < b, "<=": lambda a, b: a <= b, ">": lambda a, b: a > b, ">=": lambda a, b: a >= b,
        "==": lambda a, b: a == b, "!=": lambda a, b: a != b, "contains": lambda a, b: a.astype(str).str.contains(str(b), case=False)}
 
@@ -624,16 +738,18 @@ def dataframe_query(dataset: str, filters: list[dict] | None = None, agg: str = 
         res = g.size() if agg == "count" else getattr(g[column], agg)()
         res = res.sort_values(ascending=False)
         text = "Results:\n" + "\n".join(f"{k}: {v:,.2f}" for k, v in res.head(25).items())
-        return ToolResult(text=text, value=res.round(4).to_dict(), datasets=[dataset],
+        return ToolResult(text=text, value=res.round(4).to_dict(), datasets=[_DF_CATALOG.get(dataset, dataset)],
                           steps=steps + [f"Grouped by {group_by} and computed {agg}"],
                           uncertainty="Computed on survey estimates; margins of error are not propagated through filters."
                           if dataset.startswith("acs") else "")
     val = float(len(df)) if agg == "count" else float(getattr(df[column], agg)())
     noun = {"acs_tracts": "census tracts", "acs_municipalities": "municipalities",
-            "decennial_municipalities": "municipalities", "nj_transit_stops": "transit stops"}[dataset]
+            "decennial_municipalities": "municipalities", "nj_transit_stops": "transit stops",
+            "walkability_blockgroups": "block groups", "walkability_municipalities": "municipalities"}[dataset]
     text = (f"{int(val)} {noun} in {_scope_label(county)} match." if agg == "count"
             else f"The {agg} of {column} is {val:,.2f}.")
-    return ToolResult(text=text, value=round(val, 4), datasets=[dataset], steps=steps + [f"Computed {agg}"],
+    return ToolResult(text=text, value=round(val, 4), datasets=[_DF_CATALOG.get(dataset, dataset)],
+                      steps=steps + [f"Computed {agg}"],
                       uncertainty="Computed on survey estimates; margins of error are not propagated through filters."
                       if dataset.startswith("acs") else "")
 
@@ -647,11 +763,12 @@ TOOLS = {
     "transit_stops": transit_stops,
     "transit_coverage": transit_coverage,
     "dataframe_query": dataframe_query,
+    "walkability": walkability,
 }
 TOOL_CATEGORY = {
     "acs_lookup": "lookup", "decennial_lookup": "lookup", "rank_municipalities": "comparison",
     "compare_places": "comparison", "population_near": "spatial", "transit_stops": "spatial",
-    "transit_coverage": "spatial", "dataframe_query": "comparison",
+    "transit_coverage": "spatial", "dataframe_query": "comparison", "walkability": "spatial",
 }
 
 

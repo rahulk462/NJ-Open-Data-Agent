@@ -8,11 +8,11 @@ from dataclasses import dataclass, field
 from essex_agent import catalog
 from essex_agent.agent import rules
 from essex_agent.config import MUNICIPALITIES_BY_COUNTY
-from essex_agent.tools import DECENNIAL_MEASURES, MEASURES, TOOL_CATEGORY, ToolError, run_tool
+from essex_agent.tools import DECENNIAL_MEASURES, MEASURES, TOOL_CATEGORY, WALK_MEASURES, ToolError, run_tool
 
 CATEGORY_HELP = """Categories:
 - lookup: one number for one town or one county (population, income, poverty, census counts, growth of one town).
-- spatial: anything about distance or location: people within a distance of a station or point, number of bus stops or stations in a town, share of residents near transit.
+- spatial: anything about distance or location: people within a distance of a station or point, number of bus stops or stations in a town, share of residents near transit, how walkable one town, county or station area is (getting around without a car).
 - comparison: compares or ranks towns or tracts (which town is highest/lowest, compare A and B, how many census tracts meet a condition).
 - needs_clarification: answerable in principle but too vague: an unnamed station ("the train station"), no distance for a "near" question, ambiguous "Orange", "near me", no place given, "the county" without saying which.
 - out_of_scope: outside Essex, Hudson, Middlesex and Union counties, data that is not loaded (crime, schools, taxes, budgets, health, ridership, live transit, weather, elections), predictions of the future, or opinions."""
@@ -20,14 +20,17 @@ CATEGORY_HELP = """Categories:
 TOOL_SPECS = f"""Tools (pick exactly one):
 1. acs_lookup(place, measure, stat): one ACS 2020-2024 estimate with margin of error. place = a town or a county ("Essex County", "Hudson County", "Middlesex County", "Union County"). stat = "count" or "percent" (percent = share of the relevant total, e.g. poverty rate, % seniors).
 2. decennial_lookup(place, measure): 2010/2020 census counts. measure in {list(DECENNIAL_MEASURES)}. Use for growth/change 2010-2020 (pct_change, pop_change) and census counts.
-3. rank_municipalities(measure, source, stat, order, n, county): rank towns. county = "Essex", "Hudson", "Middlesex" or "Union" to rank only that county's towns; omit it to rank all 80 towns of the four counties. source "acs" or "decennial"; order "highest" or "lowest"; n = how many to return.
+3. rank_municipalities(measure, source, stat, order, n, county): rank towns. county = "Essex", "Hudson", "Middlesex" or "Union" to rank only that county's towns; omit it to rank all 80 towns of the four counties. source "acs", "decennial" or "walkability"; order "highest" or "lowest"; n = how many to return.
 4. compare_places(places, measure, source, stat): compare a list of 2+ towns or counties (e.g. "Hudson County") on one measure; tests if the difference is significant.
 5. population_near(location, radius_mi, group): people living within radius_mi miles of a station name, a town center (town name), or lat/lon. group = "all", "seniors" (65+) or "children" (under 18).
 6. transit_stops(place, mode): count stops in a town or a county. mode = "bus", "rail" (NJ Transit train stations), "light_rail" (Newark Light Rail and Hudson-Bergen Light Rail), "path" (PATH stations), "train" (rail + light rail + PATH) or "any".
 7. transit_coverage(place, mode, radius_mi, group): % of a town's residents within radius_mi of any stop of that mode.
-8. dataframe_query(dataset, filters, agg, column, county): filter a table and aggregate. dataset "acs_tracts" (706 census tracts in the four counties) or "acs_municipalities". county = "Essex", "Hudson", "Middlesex" or "Union" to keep only that county's rows; omit for all four. filters = list of {{"column","op","value"}} with op in < <= > >= == !=. Percent columns are named pct_<measure> (e.g. pct_poverty, pct_seniors, pct_no_vehicle_households); counts use raw names (total_pop, median_household_income). agg "count" counts rows.
+8. dataframe_query(dataset, filters, agg, column, county): filter a table and aggregate. dataset "acs_tracts" (706 census tracts in the four counties), "acs_municipalities" or "walkability_blockgroups" (2,056 EPA block groups; column walk_index). county = "Essex", "Hudson", "Middlesex" or "Union" to keep only that county's rows; omit for all four. filters = list of {{"column","op","value"}} with op in < <= > >= == !=. Percent columns are named pct_<measure> (e.g. pct_poverty, pct_seniors, pct_no_vehicle_households); counts use raw names (total_pop, median_household_income). agg "count" counts rows.
+
+9. walkability(place, location, radius_mi): EPA National Walkability Index (1-20) for a town or county (place), or for the area within radius_mi of a station/town center (location; default 0.5). For a town it also gives the share of households without a car and of residents within a quarter mile of transit. Use for walkable, pedestrian-friendly, getting around without a car.
 
 ACS measures: {", ".join(MEASURES)}.
+Walkability measures (source "walkability", for rank_municipalities and compare_places): {", ".join(WALK_MEASURES)}.
 Distances: "half a mile" = 0.5, "quarter mile" = 0.25, 1000 feet = 0.1894, a 10-minute walk = 0.5.
 Towns by county:
 """ + "\n".join(f"- {c} County: {', '.join(t)}" for c, t in MUNICIPALITIES_BY_COUNTY.items()) + """
@@ -57,6 +60,10 @@ Q: What is the violent crime rate in Irvington?
 {"action":"refuse","tool":"","args":{},"message":"Crime data is not loaded, so I can't answer that."}
 Q: What is the population of Paterson?
 {"action":"refuse","tool":"","args":{},"message":"Paterson is in Passaic County, outside the four counties I cover."}
+Q: How walkable is Rahway for someone without a car?
+{"action":"answer","tool":"walkability","args":{"place":"Rahway"},"message":""}
+Q: Which Middlesex towns are least walkable?
+{"action":"answer","tool":"rank_municipalities","args":{"measure":"walk_index","source":"walkability","order":"lowest","n":3,"county":"Middlesex"},"message":""}
 Q: How many census tracts in Essex County have more than 20% of households without a car?
 {"action":"answer","tool":"dataframe_query","args":{"dataset":"acs_tracts","filters":[{"column":"pct_no_vehicle_households","op":">","value":20}],"agg":"count","county":"Essex"},"message":""}
 
@@ -71,6 +78,8 @@ Q: How many people live within half a mile of Newark Broad Street station? -> sp
 Q: How many bus stops are in Nutley? -> spatial
 Q: Which town has the highest poverty rate? -> comparison
 Q: Is Verona older than Cedar Grove? -> comparison
+Q: How walkable is Kearny? -> spatial
+Q: Which Union County town is the most walkable? -> comparison
 Q: How many people live near the station? -> needs_clarification
 Q: What is the population of Orange? -> needs_clarification
 Q: What is the population of Hoboken? -> lookup
@@ -84,15 +93,16 @@ CLASSIFY_SCHEMA = {"type": "object", "properties": {"category": {"type": "string
 
 _ARG_PROPS = {
     "place": {"type": "string"}, "places": {"type": "array", "items": {"type": "string"}},
-    "measure": {"type": "string", "enum": list(MEASURES) + list(DECENNIAL_MEASURES)},
+    "measure": {"type": "string", "enum": list(MEASURES) + list(DECENNIAL_MEASURES) + list(WALK_MEASURES)},
     "stat": {"type": "string", "enum": ["count", "percent"]},
-    "source": {"type": "string", "enum": ["acs", "decennial"]},
+    "source": {"type": "string", "enum": ["acs", "decennial", "walkability"]},
     "order": {"type": "string", "enum": ["highest", "lowest"]}, "n": {"type": "integer"},
     "location": {"type": "string"}, "radius_mi": {"type": "number"}, "lat": {"type": "number"}, "lon": {"type": "number"},
     "group": {"type": "string", "enum": ["all", "seniors", "children"]},
     "mode": {"type": "string", "enum": ["any", "bus", "rail", "light_rail", "path", "train"]},
     "county": {"type": "string", "enum": ["Essex", "Hudson", "Middlesex", "Union"]},
-    "dataset": {"type": "string", "enum": ["acs_tracts", "acs_municipalities", "decennial_municipalities"]},
+    "dataset": {"type": "string", "enum": ["acs_tracts", "acs_municipalities", "decennial_municipalities",
+                                           "walkability_blockgroups"]},
     "filters": {"type": "array", "items": {"type": "object", "properties": {
         "column": {"type": "string"}, "op": {"type": "string", "enum": ["<", "<=", ">", ">=", "==", "!="]},
         "value": {"type": "number"}}, "required": ["column", "op", "value"]}},
@@ -183,7 +193,7 @@ class Agent:
             hint = {"out_of_scope": "Classifier says: out_of_scope, so the action should be refuse.",
                     "needs_clarification": "Classifier says: needs_clarification, so the action should be clarify.",
                     "lookup": "Classifier says: lookup (use acs_lookup or decennial_lookup).",
-                    "spatial": "Classifier says: spatial (use population_near, transit_stops or transit_coverage).",
+                    "spatial": "Classifier says: spatial (use population_near, transit_stops, transit_coverage or walkability).",
                     "comparison": "Classifier says: comparison (use rank_municipalities, compare_places or dataframe_query)."}
             parts.append(hint[category])
         parts.append(f"Q: {q}")

@@ -72,9 +72,10 @@ its call. "Outside the covered area" and "ambiguous place" errors become a refus
 | `population_near` | people, seniors or children within a radius of a station, town center or lat/lon (2020 blocks; age groups apportioned from tract ACS shares) |
 | `transit_stops` | counts bus stops, rail stations, light rail stations |
 | `transit_coverage` | share of a town's residents within a radius of any stop of a mode |
-| `dataframe_query` | safe filter + aggregate over tract/municipality tables (e.g. tracts with poverty > 30%) |
+| `dataframe_query` | safe filter + aggregate over tract/municipality/walkability tables (e.g. tracts with poverty > 30%) |
+| `walkability` | how walkable a town, county or station area is (EPA National Walkability Index, 1-20, population-weighted), plus, for a town, the share of households with no car and of residents within a quarter mile of transit. Rankings and comparisons use `rank_municipalities` / `compare_places` with `source="walkability"` |
 
-**Catalog** (`essex_agent/catalog.json`): 6 loaded datasets and 5 well-known NJ datasets that are *not*
+**Catalog** (`essex_agent/catalog.json`): 7 loaded datasets and 5 well-known NJ datasets that are *not*
 loaded (school performance, crime, budgets/taxes, health, ridership). Retrieval surfaces the unloaded ones
 too, which is how the planner learns that a crime question should be refused.
 
@@ -99,3 +100,14 @@ NJ Transit's developer terms.
 plain pandas, independently of the agent's tools. `benchmark/run.py` runs configurations and
 `benchmark/score.py` reports classification accuracy, dataset selection, answer accuracy, abstention
 behaviour and the rate of confident wrong answers. See [`benchmark/RESULTS.md`](benchmark/RESULTS.md).
+
+## Walkability (for people without a car)
+
+Walk Score is proprietary, so the agent uses the free **EPA National Walkability Index** (Smart Location
+Database v3), fetched from EPA's public ArcGIS service by `python -m essex_agent.data.fetch --only walkability`.
+It scores each block group 1-20 (least walkable, below average, above average, most walkable) from street
+intersection density, distance to the nearest transit stop and the mix of jobs and homes. EPA's block groups use
+2010 geography, so each 2020 census block is linked to the block group containing its interior point
+(`walk_bg` in `blocks_2020.csv`) and town, county and station-area scores are 2020-population-weighted
+averages. The index does not see sidewalks, crossings, traffic safety or hills, and has no margin of error;
+answers say so.

@@ -101,7 +101,12 @@ def score_all(qs: list[dict]) -> dict:
     out = {}
     for p in sorted(RESULTS.glob("*.jsonl"), key=lambda p: _key(p.stem)):
         rows = [json.loads(l) for l in p.read_text().splitlines() if l.strip()]
-        out[p.stem.replace("__", ":")] = score(qs, rows)
+        # A config not yet run on newer questions is scored on the ones it has done ("Done" shows how many).
+        done = {r["id"] for r in rows}
+        sub = [q for q in qs if q["id"] in done] or qs
+        r = score(sub, rows)
+        r["n"] = len(qs)
+        out[p.stem.replace("__", ":")] = r
     (RESULTS / "summary.json").write_text(json.dumps(out, indent=2))
     pct = lambda v: "" if v is None else f"{100 * v:.1f}"
     hdr = ("| Config | Done | Classif. | Datasets | Answer acc. | Overall | Abstain when should | Answered unanswerable | "

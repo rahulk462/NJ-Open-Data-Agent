@@ -1,5 +1,23 @@
 # Benchmark results
 
+## Walkability questions (q200-q215), 2026-12-17
+
+16 questions on walkability for people without a car: 7 single-place (town, county, around a station), 6
+rankings and comparisons, 2 that need a clarifying question ("my neighborhood", "the train station") and 1 out of
+scope (Morristown). Gold answers are computed in `build_questions.py` straight from
+`walkability_blockgroups.csv` and the 2020 blocks, without the agent's tools.
+
+| Config | Correct (of 16) | Classification |
+|---|---|---|
+| rules | 16 | 16 |
+| gemini:no_ret (gemini-3.5-flash-lite) | 16 | 16 |
+
+Only these two configs were run on the new questions: Gemini's free daily quota is shared with the live site,
+and the Qwen runs need the local models, which were not re-downloaded for 16 questions. The other configs in
+`results/summary.md` are scored on the questions they have done ("Done" column, 199/215). Gemini's 16 new
+answers used the updated planner prompt (with the walkability tool); its first 199 used the earlier prompt.
+The rules agent was written by the same author as the questions, so its 100% is optimistic.
+
 ## Four counties (Essex, Hudson, Middlesex, Union), 199 questions, 2026-12-14
 
 Same setup and metrics as the Essex-only run below, on the expanded question set: 62 lookup, 56 spatial,
