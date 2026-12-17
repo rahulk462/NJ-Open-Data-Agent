@@ -77,3 +77,62 @@ def manifest() -> dict:
 
 def source_of(filename: str) -> dict:
     return manifest().get("files", {}).get(filename, {})
+
+
+# EPA National Walkability Index categories (index 1-20), as EPA publishes them.
+WALK_CATEGORIES = [(5.75, "least walkable"), (10.5, "below average walkability"),
+                   (15.25, "above average walkability"), (20.0, "most walkable")]
+
+
+def walk_category(v: float) -> str:
+    for cut, name in WALK_CATEGORIES:
+        if v <= cut:
+            return name
+    return WALK_CATEGORIES[-1][1]
+
+
+@lru_cache(maxsize=None)
+def walkability() -> pd.DataFrame:
+    """EPA walkability by block group (2010 geography), with 2020 population from the blocks inside each."""
+    return pd.read_csv(_path("walkability_blockgroups.csv"), dtype={"bg_geoid": str})
+
+
+@lru_cache(maxsize=None)
+def blocks_walk() -> pd.DataFrame:
+    """2020 blocks with the walkability fields of the EPA block group that contains them."""
+    b = blocks()
+    if "walk_bg" not in b.columns:
+        raise FileNotFoundError("blocks_2020.csv has no walk_bg column. Run: python -m essex_agent.data.fetch --only walkability")
+    w = walkability()[["bg_geoid", "walk_index", "intersection_rank", "transit_distance_rank", "job_mix_rank"]]
+    return b.assign(walk_bg=b["walk_bg"].astype(str)).merge(w, left_on="walk_bg", right_on="bg_geoid", how="left")
+
+
+def _walk_summary(b: pd.DataFrame, key: pd.Series) -> pd.DataFrame:
+    """Population-weighted walkability of the blocks grouped by key (vectorized: no groupby.apply)."""
+    w = pd.DataFrame({"key": key, "pop": b["pop"], "walk_bg": b["walk_bg"]})
+    for c in ("walk_index", "intersection_rank", "transit_distance_rank", "job_mix_rank"):
+        w[c] = b[c] * b["pop"]
+    w["most"] = b["pop"].where(b["walk_index"] > 15.25, 0)
+    w["least"] = b["pop"].where(b["walk_index"] <= 5.75, 0)
+    g = w.groupby("key")
+    s = g.sum(numeric_only=True)
+    pop = s["pop"].where(s["pop"] > 0)
+    out = pd.DataFrame({c: s[c] / pop for c in ("walk_index", "intersection_rank", "transit_distance_rank", "job_mix_rank")})
+    out["pct_most_walkable"] = 100 * s["most"] / pop
+    out["pct_least_walkable"] = 100 * s["least"] / pop
+    out["pop_2020"] = s["pop"]
+    out["block_groups"] = g["walk_bg"].nunique()
+    return out
+
+
+@lru_cache(maxsize=None)
+def walkability_munis() -> pd.DataFrame:
+    """Population-weighted walkability for each municipality and county ('X County'), 2020 block populations."""
+    b = blocks_walk()
+    bm = b.dropna(subset=["municipality"])
+    m = _walk_summary(bm, bm["municipality"])
+    county_of = acs("municipality").set_index("municipality")["county"]
+    m.insert(0, "county", m.index.map(county_of))
+    c = _walk_summary(b, b["county"] + " County")
+    c.insert(0, "county", [x[: -len(" County")] for x in c.index])
+    return pd.concat([m, c]).rename_axis("municipality").reset_index()

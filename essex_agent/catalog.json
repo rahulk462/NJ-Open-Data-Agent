@@ -66,6 +66,17 @@
     "caveats": "Land area excludes water."
   },
   {
+    "id": "epa_walkability",
+    "name": "EPA National Walkability Index (Smart Location Database v3) by block group",
+    "available": true,
+    "file": "walkability_blockgroups.csv",
+    "geography": "2,056 census block groups (2010 geography) in Essex, Hudson, Middlesex and Union counties, linked to 2020 census blocks so it can be summarised for any town, county or circle around a station",
+    "description": "How walkable a neighborhood or town is, which matters most for people who do not have a car: the EPA's 1-20 walkability score (least walkable, below average, above average, most walkable) built from street intersection density, distance to the nearest transit stop, and the mix of jobs and homes. Answers questions such as how walkable a town is, how easy it is to get around without a car, pedestrian-friendly neighborhoods, the most and least walkable towns, and walkability around a train station.",
+    "columns": ["bg_geoid", "county", "municipality", "walk_index", "intersection_rank", "transit_distance_rank", "job_mix_rank", "job_household_mix_rank", "intersection_density", "transit_distance_m", "pop_2018", "land_acres", "pop_2020"],
+    "tools": ["walkability", "rank_municipalities", "compare_places", "dataframe_query"],
+    "caveats": "A modelled index from 2017-2020 inputs on 2010 block groups, not a measured walk score: it does not see sidewalks, crossings, traffic safety or hills, and has no margin of error. Town values are population-weighted averages of block groups."
+  },
+  {
     "id": "nj_school_performance",
     "name": "NJ School Performance Reports (NJ Department of Education)",
     "available": false,

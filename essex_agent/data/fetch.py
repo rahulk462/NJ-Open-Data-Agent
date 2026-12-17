@@ -13,6 +13,8 @@ Sources (all public):
     county subdivision (municipality) boundaries
   * Census Gazetteer files: land area and internal points (fallback)
   * NJ Transit GTFS (bus and rail), via the Mobility Database mirror
+  * EPA National Walkability Index (Smart Location Database v3), by block group,
+    from EPA's public ArcGIS service
 """
 from __future__ import annotations
 
@@ -641,7 +643,82 @@ def _weekday_services(z: zipfile.ZipFile) -> set[str]:
     return services
 
 
-STEPS = ["boundaries", "gazetteer", "acs", "decennial", "blocks", "gtfs"]
+EPA_WALK = "https://geodata.epa.gov/arcgis/rest/services/OA/WalkabilityIndex/MapServer/0"
+WALK_FIELDS = ["GEOID10", "COUNTYFP", "NatWalkInd", "D2B_Ranked", "D3B_Ranked", "D4A_Ranked", "D2A_Ranked",
+               "D3B", "D4A", "TotPop", "Ac_Land"]
+
+
+def step_walkability(out: Path, log: FetchLog) -> None:
+    """EPA National Walkability Index by 2010 block group, linked to 2020 blocks by point-in-polygon.
+
+    Writes walkability_blockgroups.csv (one row per block group: index and its three ranked inputs) and adds
+    a walk_bg column to blocks_2020.csv so tools can population-weight the index over any town or circle.
+    """
+    feats: list[dict] = []
+    for c in COUNTIES:
+        offset = 0
+        while True:
+            params = {"where": f"STATEFP='{STATE_FIPS}' AND COUNTYFP='{c}'", "outFields": ",".join(WALK_FIELDS),
+                      "returnGeometry": "true", "f": "geojson", "outSR": 4326, "resultOffset": offset,
+                      "resultRecordCount": 1000, "maxAllowableOffset": 0.0001, "geometryPrecision": 5}
+            js = http_get(f"{EPA_WALK}/query", params=params).json()
+            if "error" in js:
+                raise RuntimeError(json.dumps(js["error"])[:400])
+            batch = js.get("features", [])
+            feats.extend(batch)
+            more = js.get("exceededTransferLimit") or js.get("properties", {}).get("exceededTransferLimit")
+            if not batch or (not more and len(batch) < 1000):
+                break
+            offset += len(batch)
+    if not feats:
+        raise RuntimeError("no walkability features")
+    rows, boxes, geoms = [], [], []
+    for f in feats:
+        p = f["properties"]
+        xs, ys = [], []
+        _collect_coords(f["geometry"]["coordinates"], xs, ys)
+        boxes.append((min(xs), min(ys), max(xs), max(ys)))
+        geoms.append(f["geometry"])
+        rows.append({"bg_geoid": p["GEOID10"], "county": COUNTIES.get(p["COUNTYFP"]),
+                     "walk_index": p["NatWalkInd"], "intersection_rank": p["D3B_Ranked"],
+                     "transit_distance_rank": p["D4A_Ranked"], "job_mix_rank": p["D2B_Ranked"],
+                     "job_household_mix_rank": p["D2A_Ranked"], "intersection_density": p["D3B"],
+                     "transit_distance_m": p["D4A"], "pop_2018": p["TotPop"], "land_acres": p["Ac_Land"],
+                     "lat": (min(ys) + max(ys)) / 2, "lon": (min(xs) + max(xs)) / 2})
+    bg = pd.DataFrame(rows)
+    bpath = out / "blocks_2020.csv"
+    b = pd.read_csv(bpath, dtype={"geoid": str, "tract_geoid": str})
+    ids = bg["bg_geoid"].tolist()
+    hits, nearest = [], 0
+    blat, blon = bg["lat"].to_numpy(), bg["lon"].to_numpy()
+    for lat, lon in zip(b["lat"].to_numpy(), b["lon"].to_numpy()):
+        hit = None
+        for i, (x0, y0, x1, y1) in enumerate(boxes):
+            if x0 <= lon <= x1 and y0 <= lat <= y1 and point_in_geojson_geometry(lon, lat, geoms[i]):
+                hit = ids[i]
+                break
+        if hit is None:  # point on a generalized edge or in water: use the nearest block group
+            nearest += 1
+            hit = ids[int(((blat - lat) ** 2 + ((blon - lon) * 0.76) ** 2).argmin())]
+        hits.append(hit)
+    b["walk_bg"] = hits
+    b.to_csv(bpath, index=False)
+    pop = b.groupby("walk_bg")["pop"].sum()
+    bg["pop_2020"] = bg["bg_geoid"].map(pop).fillna(0).astype(int)
+    muni = b.groupby("walk_bg")["municipality"].agg(lambda s: s.mode().iat[0] if s.notna().any() else None)
+    bg.insert(2, "municipality", bg["bg_geoid"].map(muni))
+    bg = bg.drop(columns=["lat", "lon"]).sort_values("bg_geoid").round(3)
+    bg.to_csv(out / "walkability_blockgroups.csv", index=False)
+    log.record("walkability_blockgroups.csv", source=EPA_WALK,
+               vintage="EPA Smart Location Database v3 / National Walkability Index (2010 block groups; 2017-2020 inputs)",
+               rows=len(bg))
+    old = json.loads((out / "manifest.json").read_text()).get("files", {}) if (out / "manifest.json").exists() else {}
+    log.record("blocks_2020.csv", **{**old.get("blocks_2020.csv", {}), **log.manifest["files"].get("blocks_2020.csv", {}),
+                                     "walk_bg": "2010 block group (EPA walkability) containing each block's internal point"})
+    log.log(f"  wrote walkability_blockgroups.csv: {len(bg)} block groups; {nearest} blocks matched to the nearest one")
+
+
+STEPS = ["boundaries", "gazetteer", "acs", "decennial", "blocks", "gtfs", "walkability"]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -670,6 +747,8 @@ def main(argv: list[str] | None = None) -> int:
                 step_blocks(out, log)
             elif step == "gtfs":
                 step_gtfs(out, log)
+            elif step == "walkability":
+                step_walkability(out, log)
         except Exception as e:
             ok = False
             log.log(f"!! step {step} FAILED: {e}")

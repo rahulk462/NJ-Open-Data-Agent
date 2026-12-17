@@ -90,3 +90,33 @@ def test_population_near_grows_with_radius():
 ])
 def test_rule_agent_behaviour(q, action):
     assert Agent(AgentConfig(backend="rules", retrieval=False)).ask(q).action == action
+
+
+def test_walkability_links_every_block():
+    b = store.blocks_walk()
+    assert b["walk_index"].notna().all()
+    w = store.walkability()
+    assert w["walk_index"].between(1, 20).all() and len(w) > 2000
+
+
+def test_walkability_town_has_car_free_context():
+    r = run_tool("walkability", {"place": "Hoboken"})
+    assert 15 < r.value <= 20 and "no vehicle" in r.text and "epa_walkability" in r.datasets
+    assert "sidewalks" in r.uncertainty  # says what the index does not measure
+
+
+def test_walkability_station_and_rank():
+    r = run_tool("walkability", {"location": "Newark Penn Station", "radius_mi": 0.5})
+    assert r.map["radius_mi"] == 0.5 and 1 <= r.value <= 20
+    low = run_tool("rank_municipalities", {"measure": "walk_index", "order": "lowest", "n": 3, "county": "Middlesex"})
+    assert len(low.value) == 3
+    hi = run_tool("rank_municipalities", {"measure": "walk_index", "order": "highest"})
+    assert run_tool("walkability", {"place": hi.value}).text.endswith("ranks 1 of 80 towns in the four counties on the index.")
+
+
+def test_walkability_rules_routing():
+    a = Agent(AgentConfig())
+    assert a.ask("How walkable is Rahway?").tool == "walkability"
+    assert a.ask("How walkable is my neighborhood?").action == "clarify"
+    assert a.ask("How walkable is Morristown?").action == "refuse"
+    assert a.ask("How many households in Newark have no car?").tool == "acs_lookup"

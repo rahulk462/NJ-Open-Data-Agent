@@ -13,6 +13,8 @@ Each question has:
   behavior (answer|clarify|refuse), gold_datasets, answer_type (number|entity|entities|none),
   gold, tol (relative tolerance for numbers), how (what was computed), hand_checked (False until Rahul checks)
 
+q200 onward ask about walkability (EPA National Walkability Index), framed for people without a car.
+
 Run: python benchmark/build_questions.py
 """
 from __future__ import annotations
@@ -36,6 +38,8 @@ dec = pd.read_csv(DATA / "decennial_municipalities.csv")
 gaz = pd.read_csv(DATA / "gazetteer_municipalities.csv")
 blk = pd.read_csv(DATA / "blocks_2020.csv", dtype={"tract_geoid": str})
 stops = pd.read_csv(DATA / "transit_stops.csv", dtype={"stop_id": str})
+walk_bg = pd.read_csv(DATA / "walkability_blockgroups.csv", dtype={"bg_geoid": str})
+blk["walk"] = blk["walk_bg"].astype(str).map(walk_bg.set_index("bg_geoid")["walk_index"])
 
 # -- independent helpers ----------------------------------------------------
 
@@ -431,6 +435,68 @@ for q, why in [("What is the population of Paterson?", "Passaic County, outside 
                ("What is the violent crime rate in Jersey City?", "crime data not loaded"),
                ("How good are the schools in Edison?", "school data not loaded")]:
     add(q, O, behavior="refuse", how=why)
+
+
+# -- walkability (EPA National Walkability Index, population-weighted over 2020 blocks) --------------
+WALK_T = ["acs_municipalities", "census_blocks_2020", "epa_walkability", "nj_transit_stops"]   # town / county
+WALK_S = ["census_blocks_2020", "epa_walkability", "nj_transit_stops"]                          # around a station
+WALK_R = ["census_blocks_2020", "epa_walkability"]                                              # rank / compare
+
+
+def walk_place(place):
+    b = blk[blk["county"] == COUNTY_NAMES[place]] if place in COUNTY_NAMES else blk[blk["municipality"] == place]
+    return float((b["walk"] * b["pop"]).sum() / b["pop"].sum())
+
+
+def walk_near(lat, lon, r):
+    d = dist_mi(lat, lon, blk["lat"].to_numpy(), blk["lon"].to_numpy())
+    b = blk[(d <= r) & (blk["pop"] > 0)]
+    return float((b["walk"] * b["pop"]).sum() / b["pop"].sum())
+
+
+def walk_series(county=None):
+    b = blk.dropna(subset=["municipality"])
+    w = (b["walk"] * b["pop"]).groupby(b["municipality"]).sum() / b["pop"].groupby(b["municipality"]).sum()
+    if county:
+        w = w[w.index.isin(acs_m.loc[acs_m["county"] == county, "municipality"])]
+    return w
+
+
+def walk_rank(order="highest", n=1, county=None):
+    return list(walk_series(county).sort_values(ascending=(order == "lowest")).index[:n])
+
+
+def walk_compare(places):
+    return max(places, key=walk_place)
+
+
+ES = "Essex"
+add("How walkable is Hoboken?", S, gold=walk_place("Hoboken"), ds=WALK_T, tol=0.01, how="pop-weighted EPA walk index")
+add("Is Edison a good place to live without a car?", S, gold=walk_place("Edison"), ds=WALK_T, tol=0.01,
+    how="walkability of Edison (index; tool also reports no-vehicle share and transit access)")
+add("How easy is it to get around Montclair on foot?", S, gold=walk_place("Montclair"), ds=WALK_T, tol=0.01, how="walk index")
+add("How pedestrian-friendly is New Brunswick?", S, gold=walk_place("New Brunswick"), ds=WALK_T, tol=0.01, how="walk index")
+add("What is the walkability score of Union County?", S, gold=walk_place("Union County"), ds=WALK_T, tol=0.01,
+    how="county walk index")
+add("How walkable is the area within half a mile of Metuchen station?", S, gold=walk_near(*station("METUCHEN"), 0.5),
+    ds=WALK_S, tol=0.01, how="walk index of blocks within 0.5 mi")
+add("How walkable is the neighborhood around Summit station?", S, gold=walk_near(*station("SUMMIT"), 0.5),
+    ds=WALK_S, tol=0.01, how="default 0.5 mi around the station")
+add("Which town in the four counties is the most walkable?", C, gold=walk_rank()[0], atype="entity", ds=WALK_R,
+    how="max walk index of 80 towns")
+add("What are the three least walkable towns in Middlesex County?", C, gold=walk_rank("lowest", 3, MI),
+    atype="entities", ds=WALK_R, how="bottom 3 walk index, Middlesex")
+add("Which Union County town is most walkable?", C, gold=walk_rank(county=UN)[0], atype="entity", ds=WALK_R,
+    how="max walk index, Union")
+add("Which Essex County town is the least walkable for people without a car?", C, gold=walk_rank("lowest", county=ES)[0],
+    atype="entity", ds=WALK_R, how="min walk index, Essex")
+add("Is Westfield or Cranford more walkable?", C, gold=walk_compare(["Westfield", "Cranford"]), atype="entity",
+    ds=WALK_R, how="compare walk index")
+add("Which is more walkable, Hudson County or Middlesex County?", C,
+    gold=walk_compare(["Hudson County", "Middlesex County"]), atype="entity", ds=WALK_R, how="compare county walk index")
+add("How walkable is my neighborhood?", K, behavior="clarify", how="no place given")
+add("How walkable is the area around the train station?", K, behavior="clarify", how="unnamed station")
+add("How walkable is Morristown?", O, behavior="refuse", how="Morris County, outside the four counties")
 
 
 def main():

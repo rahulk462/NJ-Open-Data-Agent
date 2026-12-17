@@ -52,6 +52,10 @@ MEASURE_PATTERNS = [
     (r"\bchildren\b|\bkids\b|under 18|minors|youth", "children"),
     (r"population|people|residents|\blive\b|inhabitants|how big|populous", "population"),
 ]
+WALK = (r"walkab|walk ?score|pedestrian[- ]friendly|\beasy to (walk|get around)|\bwalk(ing)? everywhere|"
+        r"get(ting)? around (without|on foot|by foot|car[- ]free)|\bon foot\b|car[- ]free (living|life|lifestyle)|"
+        r"(place|town|neighbou?rhood|area) to live without (a |owning a )?(car|vehicle)|"
+        r"(live|living|manage|get by) (there |here )?without (a |owning a )?(car|vehicle)")
 GROWTH = r"\bgrow|\bgrew\b|growth|declin|\bshrank\b|\bshrink|\bchange(d)?\b|\bgain|\blost\b|\badded\b"
 PCT = r"percent|%|\bshare\b|proportion|\brate\b|fraction|what part"
 
@@ -131,11 +135,12 @@ def plan_rules(q: str) -> dict:
     for pat, why in UNAVAILABLE.items():
         if re.search(pat, ql):
             return _refuse(f"I can't answer that: {why}. I can answer questions about population, income, poverty, "
-                           "housing, commuting and transit access in Essex, Hudson, Middlesex and Union counties.")
+                           "housing, commuting, transit access and walkability in Essex, Hudson, Middlesex and Union counties.")
     if re.search(PREDICTIVE, ql):
         return _refuse("I can't forecast the future; the data covers the 2010 and 2020 censuses and the 2020-2024 ACS.")
     if re.search(OPINION, ql) and not re.search(r"\b(highest|lowest|most|least|largest|smallest)\b", ql):
-        return _refuse("That is a matter of opinion. I can give you facts such as income, poverty, transit access or growth.")
+        return _refuse("That is a matter of opinion. I can give you facts such as income, poverty, transit access, "
+                       "walkability or growth.")
     if (other and not munis and not station) or re.search(OTHER_COUNTY_HINT, ql):
         return _refuse(f"{other or 'That place'} is outside the area I cover. This agent only covers {SCOPE}.")
 
@@ -147,6 +152,13 @@ def plan_rules(q: str) -> dict:
     generic_station = re.search(r"\bthe (train |rail |light rail )?(station|stop)\b", ql) and not station
     radius = parse_radius(q)
     measure = find_measure(q)
+
+    # ---- walkability (for people without a car)
+    if re.search(WALK, ql) and not (re.search(r"how many|number of|what (share|percent)|proportion", ql)
+                                    and not re.search(r"walkab|walk ?score|pedestrian", ql)):
+        if vague_county:
+            return _clarify("Which county do you mean: Essex, Hudson, Middlesex or Union?")
+        return _plan_walk(q, ql, munis, counties, station, vague_place, generic_station, radius)
 
     if vague_place and spatial_words:
         return _clarify("Which place exactly? Give a station name, a town, or an address/coordinates, and a distance "
@@ -250,6 +262,34 @@ def plan_rules(q: str) -> dict:
         return _refuse(f"{other} is outside the area I cover. This agent only covers {SCOPE}.")
     return _refuse("I couldn't match that to the data I have (population, income, poverty, housing, commuting, "
                    f"and NJ Transit and PATH stops in {SCOPE}).")
+
+
+def _plan_walk(q, ql, munis, counties, station, vague_place, generic_station, radius) -> dict:
+    places_ = munis + [f"{c} County" for c in counties]
+    if vague_place or (generic_station and not station):
+        return _clarify("Which town or station do you mean? I can score the walkability of any of the 80 towns in "
+                        "Essex, Hudson, Middlesex and Union counties, or the area around a station.")
+    if len(places_) >= 2:
+        return _answer("comparison", "compare_places", {"places": places_, "measure": "walk_index",
+                                                        "source": "walkability"})
+    ranking = re.search(r"\bwhich\b|\bwhat (town|municipality|place)s?\b|\brank|\btop \d|\btop (three|five)|\bmost\b|"
+                        r"\bleast\b|\bhighest\b|\blowest\b", ql)
+    if ranking and not munis and not station:
+        low = re.search(r"\bleast\b|\blowest\b|\bworst\b|\bhardest\b", ql)
+        meas = "pct_most_walkable" if re.search(r"share|percent|%|proportion", ql) else "walk_index"
+        mn = re.search(r"\b(\d+|two|three|four|five|ten)\b(?:\s+[a-z-]+){0,3}\s+(towns|municipalities|places)", ql)
+        n = find_n(q) if not mn else {"two": 2, "three": 3, "four": 4, "five": 5, "ten": 10}.get(mn.group(1)) or int(mn.group(1))
+        args = {"measure": meas, "source": "walkability", "order": "lowest" if low else "highest", "n": n}
+        if counties:
+            args["county"] = counties[0]
+        return _answer("comparison", "rank_municipalities", args)
+    if station:
+        return _answer("spatial", "walkability", {"location": station.name, "radius_mi": radius or 0.5})
+    if places_:
+        if radius is not None and re.search(r"center of|centre of|around|within", ql) and munis:
+            return _answer("spatial", "walkability", {"location": munis[0], "radius_mi": radius})
+        return _answer("spatial", "walkability", {"place": places_[0]})
+    return _clarify(WHICH_PLACE)
 
 
 def _source(ql: str, measure: str | None) -> tuple[str, str, str]:

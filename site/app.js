@@ -13,7 +13,8 @@ const EXAMPLES = [
   "How many seniors live within half a mile of South Orange station?", "Which three Middlesex towns grew fastest between 2010 and 2020?",
   "What is the poverty rate in Newark?", "Compare median household income in Hoboken and Jersey City",
   "What share of Elizabeth residents live within a quarter mile of a bus stop?", "How many people live within half a mile of Journal Square PATH station?",
-  "How many census tracts in Union County have a poverty rate above 30%?", "What is the crime rate in Irvington?", "What is the population of Orange?"];
+  "How many census tracts in Union County have a poverty rate above 30%?", "Is Edison a good place to live without a car?", "Which Union County town is most walkable?",
+  "What is the crime rate in Irvington?", "What is the population of Orange?"];
 
 const $ = (id) => document.getElementById(id);
 const q = $("q"), modeSel = $("mode"), go = $("go"), out = $("out"), statusEl = $("status");

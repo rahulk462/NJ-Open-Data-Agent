@@ -36,7 +36,7 @@
 <body>
 <main>
   <h1>NJ Open Data Agent</h1>
-  <p class="sub">Ask a plain-English question about Essex, Hudson, Middlesex or Union County, NJ. Answers come from Census, ACS, NJ Transit and PATH data, with sources, steps and margins of error.</p>
+  <p class="sub">Ask a plain-English question about Essex, Hudson, Middlesex or Union County, NJ. Answers come from Census, ACS, NJ Transit, PATH and EPA walkability data, with sources, steps and margins of error.</p>
   <form id="f">
     <input id="q" type="text" placeholder="How many seniors live within half a mile of New Brunswick station?" autocomplete="off">
     <select id="backend"></select>
@@ -52,7 +52,8 @@
 const EX = ["How many seniors live within half a mile of South Orange station?", "Which three Middlesex towns grew fastest between 2010 and 2020?",
   "What is the poverty rate in Newark?", "Compare median household income in Hoboken and Jersey City",
   "What share of Elizabeth residents live within a quarter mile of a bus stop?", "How many people live within half a mile of Journal Square PATH station?",
-  "How many census tracts in Union County have a poverty rate above 30%?", "What is the crime rate in Irvington?", "What is the population of Orange?"];
+  "How many census tracts in Union County have a poverty rate above 30%?", "Is Edison a good place to live without a car?", "Which Union County town is most walkable?",
+  "What is the crime rate in Irvington?", "What is the population of Orange?"];
 const ex = document.getElementById('ex');
 EX.forEach(t => { const b = document.createElement('button'); b.type='button'; b.textContent=t; b.onclick=()=>{q.value=t; ask();}; ex.appendChild(b); });
 const map = L.map('map').setView([40.62, -74.30], 10);
