@@ -74,6 +74,10 @@ def find_measure(q: str) -> str | None:
 
 def parse_radius(q: str) -> float | None:
     ql = q.lower().replace("-", " ")
+    num = r"(?:(\d+)\s+)?(\d+)\s*/\s*(\d+)"  # fractions: "1/2 mile", "1 1/2 miles"
+    m = re.search(num + r"\s*(?:of an?\s+)?(miles?|mi\b)", ql)
+    if m and int(m.group(3)):
+        return round(int(m.group(1) or 0) + int(m.group(2)) / int(m.group(3)), 4)
     m = re.search(r"(\d+(?:\.\d+)?)\s*(miles?|mi\b)", ql)
     if m:
         return float(m.group(1))

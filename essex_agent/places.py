@@ -283,7 +283,7 @@ def find_station_in_text(text: str) -> Station | None:
                   key=len, reverse=True)
     for base in keys:
         pat = (r"(?<![a-z])" + re.escape(base)
-               + r"(?: light rail| hblr| path)?(?: train| rail)?(?: station| stop| terminal)")
+               + r"(?:(?: light rail| hblr| path)?(?: train| rail)?(?: station| stop| terminal)| path(?![a-z]))")
         if base.endswith("station") or base in DISTINCTIVE:
             pat = r"(?<![a-z])" + re.escape(base) + r"(?![a-z])(?: light rail| hblr| path)?"
         m = re.search(pat, t)
