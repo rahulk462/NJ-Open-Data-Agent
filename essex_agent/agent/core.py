@@ -22,7 +22,7 @@ TOOL_SPECS = f"""Tools (pick exactly one):
 2. decennial_lookup(place, measure): 2010/2020 census counts. measure in {list(DECENNIAL_MEASURES)}. Use for growth/change 2010-2020 (pct_change, pop_change) and census counts.
 3. rank_municipalities(measure, source, stat, order, n, county): rank towns. county = "Essex", "Hudson", "Middlesex" or "Union" to rank only that county's towns; omit it to rank all 80 towns of the four counties. source "acs", "decennial" or "walkability"; order "highest" or "lowest"; n = how many to return.
 4. compare_places(places, measure, source, stat): compare a list of 2+ towns or counties (e.g. "Hudson County") on one measure; tests if the difference is significant.
-5. population_near(location, radius_mi, group): people living within radius_mi miles of a station name, a town center (town name), or lat/lon. group = "all", "seniors" (65+) or "children" (under 18).
+5. population_near(location, radius_mi, group): people living within radius_mi miles of a station name, a town center (town name), or lat/lon. For a station, keep its full name with "station" and any "PATH"/"light rail" ("Harrison PATH station"); a bare town name ("Harrison") means the town's center, not its station. group = "all", "seniors" (65+) or "children" (under 18).
 6. transit_stops(place, mode): count stops in a town or a county. mode = "bus", "rail" (NJ Transit train stations), "light_rail" (Newark Light Rail and Hudson-Bergen Light Rail), "path" (PATH stations), "train" (rail + light rail + PATH) or "any".
 7. transit_coverage(place, mode, radius_mi, group): % of a town's residents within radius_mi of any stop of that mode.
 8. dataframe_query(dataset, filters, agg, column, county): filter a table and aggregate. dataset "acs_tracts" (706 census tracts in the four counties), "acs_municipalities" or "walkability_blockgroups" (2,056 EPA block groups; column walk_index). county = "Essex", "Hudson", "Middlesex" or "Union" to keep only that county's rows; omit for all four. filters = list of {{"column","op","value"}} with op in < <= > >= == !=. Percent columns are named pct_<measure> (e.g. pct_poverty, pct_seniors, pct_no_vehicle_households); counts use raw names (total_pop, median_household_income). agg "count" counts rows.
@@ -31,7 +31,7 @@ TOOL_SPECS = f"""Tools (pick exactly one):
 
 ACS measures: {", ".join(MEASURES)}.
 Walkability measures (source "walkability", for rank_municipalities and compare_places): {", ".join(WALK_MEASURES)}.
-Distances: "half a mile" = 0.5, "quarter mile" = 0.25, 1000 feet = 0.1894, a 10-minute walk = 0.5.
+Distances: "half a mile" = "1/2 mile" = 0.5, "quarter mile" = 0.25, 1000 feet = 0.1894, a 10-minute walk = 0.5.
 Towns by county:
 """ + "\n".join(f"- {c} County: {', '.join(t)}" for c, t in MUNICIPALITIES_BY_COUNTY.items()) + """
 ("Short Hills" is in Millburn; "Upper Montclair" is in Montclair; "Iselin" and "Colonia" are in Woodbridge; "Orange" alone is ambiguous; "Union" alone is Union Township, "Union County" is the county; "Middlesex" alone is Middlesex County.)"""
@@ -53,7 +53,9 @@ Q: Which three Essex towns grew fastest between 2010 and 2020?
 Q: Which town has the highest median rent?
 {"action":"answer","tool":"rank_municipalities","args":{"measure":"median_rent","source":"acs","order":"highest","n":1},"message":""}
 Q: How many people live within a quarter mile of the Bay Street station?
-{"action":"answer","tool":"population_near","args":{"location":"Bay Street","radius_mi":0.25,"group":"all"},"message":""}
+{"action":"answer","tool":"population_near","args":{"location":"Bay Street station","radius_mi":0.25,"group":"all"},"message":""}
+Q: What is the population within 1/2 mile of Harrison PATH station?
+{"action":"answer","tool":"population_near","args":{"location":"Harrison PATH station","radius_mi":0.5,"group":"all"},"message":""}
 Q: How many seniors live near the train station?
 {"action":"clarify","tool":"","args":{},"message":"Which station, and how far: a quarter mile, half a mile or one mile?"}
 Q: What is the violent crime rate in Irvington?
@@ -286,6 +288,7 @@ class Agent:
         if tool not in TOOL_CATEGORY:
             return Answer(q, "error", cat or "lookup", f"No valid tool chosen ({tool!r}).", error="bad tool",
                           retrieved=rids, args=args)
+        args, note = ground_station(q, tool, args)
         try:
             res = run_tool(tool, args)
         except ToolError as e:
@@ -297,8 +300,33 @@ class Agent:
             return Answer(q, "error", cat or TOOL_CATEGORY[tool], f"Tool error: {msg}", error=msg, tool=tool,
                           args=args, retrieved=rids)
         return Answer(q, "answer", cat or TOOL_CATEGORY[tool], res.text, value=res.value, datasets=res.datasets,
-                      retrieved=rids, steps=res.steps, uncertainty=res.uncertainty, tool=tool, args=args,
+                      retrieved=rids, steps=([note] if note else []) + res.steps, uncertainty=res.uncertainty, tool=tool, args=args,
                       map=res.map, table=res.table)
+
+
+def ground_station(q: str, tool: str, args: dict) -> tuple[dict, str]:
+    """If the question names a station but the plan points somewhere else (e.g. the planner sent "Harrison"
+    for "Harrison PATH station", which resolves to the town center), use the named station instead."""
+    if tool not in ("population_near", "walkability") or not isinstance(args, dict):
+        return args, ""
+    if args.get("lat") is not None and args.get("lon") is not None:
+        return args, ""
+    from essex_agent import places
+    named = places.find_station_in_text(q)
+    if not named:
+        return args, ""
+    loc = args.get("location")
+    if tool == "walkability" and not loc and args.get("place"):
+        if places.resolve_municipality(str(args["place"])) != named.municipality:
+            return args, ""  # a station named for context, the question is about another place
+        loc = args["place"]
+    elif not loc:
+        return args, ""
+    if places.resolve_station(str(loc)) == named:
+        return args, ""
+    fixed = {k: v for k, v in args.items() if k != "place"}
+    fixed["location"] = named.name
+    return fixed, f"The question names {named.name}, so the search is centered on the station, not {loc!r}"
 
 
 def format_answer(a: Answer) -> str:
