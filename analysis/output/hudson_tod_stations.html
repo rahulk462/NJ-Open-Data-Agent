@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hudson County TOD stations</title>
+<meta name="claude:search" content="A reference table of every rail, light rail and PATH station in Hudson County, New Jersey, showing how many residents, seniors, children and car-free households live within a quarter mile and half a mile, plus an EPA walkability score. Sortable table with inline bars, headline totals, and a method and sources section. Similar to a transit-oriented development station-area profile.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#ecebe6);--mute:light-dark(#5b5b57,#a6a59f);--plane:light-dark(#d8d8d4,#2b2b29);--line:light-dark(#e6e6e2,#33332f);--hi:#ffe600}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+main{max-width:1240px;margin:0 auto;padding:40px 20px 64px}
+h1{font-weight:500;font-size:clamp(30px,4.6vw,50px);line-height:1.05;margin:0 0 14px;max-width:22ch}
+h2{font-weight:500;font-size:26px;line-height:1.15;margin:0 0 12px}
+p{max-width:70ch}
+.lede{color:var(--mute);font-size:17px;margin:0 0 28px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:2px;background:var(--plane);margin:0 0 32px}
+.figs div{background:var(--bg);padding:16px 18px}
+.figs b{display:block;font-size:clamp(26px,5vw,34px);font-weight:500;line-height:1.1}
+.figs span{color:var(--mute);font-size:14px}
+.figs div:first-child b{background:var(--hi);color:#111;width:fit-content;padding:0 6px}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th{font-weight:500;text-align:right;vertical-align:bottom;padding:8px 10px;border-bottom:2px solid var(--ink);white-space:normal;line-height:1.25}
+th:nth-child(-n+3){text-align:left}
+th button{all:unset;cursor:pointer;display:block}
+th button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+th[aria-sort] button::after{content:" ↓"}th[aria-sort=ascending] button::after{content:" ↑"}
+td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+td:nth-child(-n+3){text-align:left;white-space:normal}
+td:first-child{font-weight:700}
+td small{color:var(--mute);font-size:13px}
+.bar{min-width:140px}
+.bar b{display:block;position:relative;height:6px;margin-top:4px;background:var(--line)}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:var(--plane);filter:brightness(.8)}
+.bar i+i{background:var(--ink)}
+tr.tot td{border-top:2px solid var(--ink);border-bottom:0;background:var(--plane)}
+.scroll{border-top:1px solid var(--line)}
+.key{color:var(--mute);font-size:14px;margin:10px 0 0}
+section{margin-top:48px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:24px 48px}
+section h2{grid-column:1/-1}
+ul{padding-left:20px;margin:0}li{margin:0 0 8px}
+a{color:inherit}
+</style></head><body><main>
+<h1>About 340,000 people live within half a mile of Hudson County's 28 rail, light rail and PATH stations</h1>
+<p class="lede">Station-area profile for every fixed-rail station in Hudson County, from the NJ Open Data Agent's own data and tools. Circles overlap downtown, so station rows can't be added up; the shaded last row counts each person once.</p>
+<div class="figs" id="figs"></div>
+<div class="scroll"><table id="t"><thead><tr>
+<th><button data-k="s">Station</button></th><th><button data-k="v">Services</button></th><th><button data-k="t">Town</button></th>
+<th aria-sort="descending"><button data-k="ph">Residents within ½ mi (¼ mi)</button></th>
+<th><button data-k="sh">Seniors 65+ ½ mi (¼ mi)</button></th>
+<th><button data-k="ch">Children under 18 ½ mi (¼ mi)</button></th>
+<th><button data-k="nh">Car-free households ½ mi (¼ mi)</button></th>
+<th><button data-k="xh">Share of households car-free ½ mi (¼ mi)</button></th>
+<th><button data-k="w">EPA walkability, ½ mi area (1–20)</button></th>
+</tr></thead><tbody id="b"></tbody></table></div>
+<p class="key">Bars: light, residents within ½ mile; dark, within ¼ mile. Click a column heading to sort. Seniors, children and car-free households are modelled estimates, rounded to the nearest 10.</p>
+
+<section id="method"><h2>Method</h2>
+<div><ul>
+<li><b>Stations.</b> All 28 NJ TRANSIT rail, Hudson-Bergen Light Rail and PATH stations in Hudson County, from the agencies' GTFS schedules. Stops within 0.15 mi of each other are treated as one complex: Hoboken Terminal (rail, PATH, HBLR), Exchange Place (PATH, HBLR) and Newport (PATH, HBLR). "TOD station" is read as every fixed-rail station; bus stops and ferry terminals are not included.</li>
+<li><b>Catchments.</b> Straight-line circles of ¼ mile (about a 5-minute walk) and ½ mile (about 10 minutes) around the station point. A 2020 census block counts if its interior point is inside the circle. Real walking distance is longer, so these figures are upper bounds on who can walk there in that time.</li>
+<li><b>Residents.</b> 2020 Decennial Census block populations (full count, no sampling error). Circles that cross county lines include those residents too, for example Newark residents near Harrison PATH.</li>
+</ul></div>
+<div><ul>
+<li><b>Seniors and children.</b> Each block's 2020 population times its census tract's share of people aged 65+ or under 18 in the ACS 2020–2024 5-year estimates. Treat as approximate (roughly ±10–20%).</li>
+<li><b>Car-free households.</b> Each block's 2020 housing units times its tract's ratio of households with no vehicle to housing units (ACS 2020–2024, table B08201). The share column divides that by estimated households (housing units times the tract occupancy rate).</li>
+<li><b>Walkability.</b> EPA National Walkability Index (Smart Location Database v3) for the block groups in the ½-mile circle, weighted by 2020 population. 1 is least walkable and 20 most; above 15.25 is EPA's "most walkable" band. It reflects intersection density, distance to transit and job–housing mix, not sidewalks, crossings or safety.</li>
+<li><b>Fixes.</b> 9th Street–Congress Street (HBLR) is added by hand from the GTFS file because it falls in a gap between the simplified town outlines, and 2nd Street is assigned to Hoboken. Secaucus Junction has no homes within ¼ mile.</li>
+</ul></div>
+</section>
+<section id="sources"><h2>Sources</h2>
+<div><ul>
+<li>U.S. Census Bureau, 2020 Census block populations and housing units, <a href="https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Tracts_Blocks/MapServer/2">TIGERweb Tracts_Blocks</a>.</li>
+<li>U.S. Census Bureau, American Community Survey 2020–2024 5-year estimates, tract level (tables B01001, B08201, B25001), <a href="https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/">ACS summary file</a>.</li>
+<li>U.S. EPA, <a href="https://www.epa.gov/smartgrowth/smart-location-mapping">National Walkability Index, Smart Location Database v3</a>.</li>
+</ul></div>
+<div><ul>
+<li>NJ TRANSIT rail and light rail GTFS, and PATH GTFS, via the <a href="https://mobilitydatabase.org/">Mobility Database</a> (feeds mdb-509 and mdb-3696).</li>
+<li>Computed with the NJ Open Data Agent's population_near and walkability tools; the script is <code>analysis/hudson_tod_stations.py</code> in the project repository, which also writes the table as CSV.</li>
+</ul></div>
+</section>
+</main>
+<script>
+{
+const R=[{"s": "22nd Street", "v": "HBLR", "t": "Bayonne", "la": 40.66128, "lo": -74.11641, "pq": 3295, "ph": 15208, "sq": 476, "sh": 2022, "cq": 637, "ch": 3672, "nq": 400, "nh": 1424, "xq": 25.3, "xh": 23.7, "w": 14.4, "wc": "above average walkability"}, {"s": "34th Street", "v": "HBLR", "t": "Bayonne", "la": 40.67178, "lo": -74.10749, "pq": 2486, "ph": 12422, "sq": 438, "sh": 2059, "cq": 538, "ch": 2690, "nq": 213, "nh": 971, "xq": 23.0, "xh": 19.8, "w": 13.8, "wc": "above average walkability"}, {"s": "45th Street", "v": "HBLR", "t": "Bayonne", "la": 40.67867, "lo": -74.10167, "pq": 2424, "ph": 10394, "sq": 411, "sh": 1531, "cq": 564, "ch": 2496, "nq": 165, "nh": 663, "xq": 19.3, "xh": 17.7, "w": 14.4, "wc": "above average walkability"}, {"s": "8th Street", "v": "HBLR", "t": "Bayonne", "la": 40.6543, "lo": -74.12914, "pq": 4320, "ph": 17609, "sq": 785, "sh": 3150, "cq": 975, "ch": 4028, "nq": 296, "nh": 1201, "xq": 17.5, "xh": 17.8, "w": 13.9, "wc": "above average walkability"}, {"s": "Harrison", "v": "PATH", "t": "Harrison", "la": 40.73938, "lo": -74.15561, "pq": 2465, "ph": 7910, "sq": 218, "sh": 632, "cq": 249, "ch": 935, "nq": 400, "nh": 974, "xq": 25.6, "xh": 25.3, "w": 13.8, "wc": "above average walkability"}, {"s": "2nd Street", "v": "HBLR", "t": "Hoboken", "la": 40.74174, "lo": -74.04282, "pq": 8622, "ph": 31594, "sq": 613, "sh": 2543, "cq": 1450, "ch": 5398, "nq": 1213, "nh": 4713, "xq": 32.4, "xh": 33.3, "w": 14.1, "wc": "above average walkability"}, {"s": "9th Street-Congress Street", "v": "HBLR", "t": "Hoboken", "la": 40.74887, "lo": -74.03852, "pq": 8150, "ph": 37479, "sq": 630, "sh": 3326, "cq": 1388, "ch": 6566, "nq": 1044, "nh": 5566, "xq": 28.4, "xh": 33.5, "w": 14.4, "wc": "above average walkability"}, {"s": "Hoboken Terminal", "v": "NJ TRANSIT rail + PATH + HBLR", "t": "Hoboken", "la": 40.73474, "lo": -74.02875, "pq": 2910, "ph": 17720, "sq": 258, "sh": 1556, "cq": 241, "ch": 1742, "nq": 783, "nh": 4049, "xq": 52.2, "xh": 45.7, "w": 16.0, "wc": "most walkable"}, {"s": "Danforth Avenue", "v": "HBLR", "t": "Jersey City", "la": 40.69236, "lo": -74.08726, "pq": 2539, "ph": 9790, "sq": 358, "sh": 1560, "cq": 679, "ch": 2403, "nq": 291, "nh": 1233, "xq": 28.8, "xh": 33.1, "w": 13.7, "wc": "above average walkability"}, {"s": "Essex Street", "v": "HBLR", "t": "Jersey City", "la": 40.71284, "lo": -74.03608, "pq": 7863, "ph": 19566, "sq": 673, "sh": 1390, "cq": 1296, "ch": 2706, "nq": 1705, "nh": 4807, "xq": 45.0, "xh": 48.1, "w": 16.3, "wc": "most walkable"}, {"s": "Exchange Place", "v": "PATH + HBLR", "t": "Jersey City", "la": 40.7164, "lo": -74.03327, "pq": 5142, "ph": 26473, "sq": 337, "sh": 1408, "cq": 769, "ch": 3493, "nq": 1275, "nh": 6963, "xq": 44.8, "xh": 51.2, "w": 15.9, "wc": "most walkable"}, {"s": "Garfield Avenue", "v": "HBLR", "t": "Jersey City", "la": 40.71051, "lo": -74.07112, "pq": 3781, "ph": 17513, "sq": 329, "sh": 1798, "cq": 1278, "ch": 4752, "nq": 382, "nh": 2413, "xq": 28.5, "xh": 34.5, "w": 14.0, "wc": "above average walkability"}, {"s": "Grove Street", "v": "PATH", "t": "Jersey City", "la": 40.71926, "lo": -74.04257, "pq": 12930, "ph": 43106, "sq": 741, "sh": 2500, "cq": 1354, "ch": 5347, "nq": 3480, "nh": 10668, "xq": 52.1, "xh": 48.2, "w": 14.9, "wc": "above average walkability"}, {"s": "Harborside", "v": "HBLR", "t": "Jersey City", "la": 40.71952, "lo": -74.034, "pq": 9567, "ph": 27394, "sq": 187, "sh": 1289, "cq": 1070, "ch": 3377, "nq": 2607, "nh": 7467, "xq": 52.4, "xh": 53.1, "w": 15.6, "wc": "most walkable"}, {"s": "Harsimus Cove", "v": "HBLR", "t": "Jersey City", "la": 40.72267, "lo": -74.03728, "pq": 12733, "ph": 35062, "sq": 240, "sh": 1759, "cq": 1431, "ch": 4113, "nq": 3560, "nh": 9754, "xq": 56.5, "xh": 54.9, "w": 15.2, "wc": "above average walkability"}, {"s": "Jersey Avenue", "v": "HBLR", "t": "Jersey City", "la": 40.71498, "lo": -74.04849, "pq": 5404, "ph": 19947, "sq": 206, "sh": 1425, "cq": 542, "ch": 2500, "nq": 1142, "nh": 4281, "xq": 39.1, "xh": 41.9, "w": 15.1, "wc": "above average walkability"}, {"s": "Journal Square", "v": "PATH", "t": "Jersey City", "la": 40.73199, "lo": -74.06285, "pq": 5663, "ph": 28461, "sq": 584, "sh": 3954, "cq": 614, "ch": 5051, "nq": 1646, "nh": 6461, "xq": 60.8, "xh": 52.6, "w": 15.2, "wc": "above average walkability"}, {"s": "Liberty State Park", "v": "HBLR", "t": "Jersey City", "la": 40.71038, "lo": -74.05581, "pq": 1505, "ph": 6290, "sq": 68, "sh": 565, "cq": 220, "ch": 1320, "nq": 262, "nh": 1020, "xq": 33.5, "xh": 38.3, "w": 14.7, "wc": "above average walkability"}, {"s": "MLK Drive", "v": "HBLR", "t": "Jersey City", "la": 40.71201, "lo": -74.07732, "pq": 6506, "ph": 25739, "sq": 683, "sh": 2900, "cq": 1914, "ch": 7251, "nq": 819, "nh": 3343, "xq": 34.0, "xh": 35.1, "w": 13.5, "wc": "above average walkability"}, {"s": "Marin Boulevard", "v": "HBLR", "t": "Jersey City", "la": 40.71443, "lo": -74.04324, "pq": 11610, "ph": 30735, "sq": 811, "sh": 1940, "cq": 1401, "ch": 3829, "nq": 2622, "nh": 7424, "xq": 44.2, "xh": 46.9, "w": 15.6, "wc": "most walkable"}, {"s": "Newport", "v": "PATH + HBLR", "t": "Jersey City", "la": 40.72696, "lo": -74.03544, "pq": 8632, "ph": 27203, "sq": 297, "sh": 1034, "cq": 886, "ch": 2984, "nq": 2676, "nh": 7692, "xq": 66.0, "xh": 56.5, "w": 14.4, "wc": "above average walkability"}, {"s": "Richard Street", "v": "HBLR", "t": "Jersey City", "la": 40.69912, "lo": -74.07864, "pq": 3537, "ph": 11546, "sq": 373, "sh": 1369, "cq": 1026, "ch": 3432, "nq": 532, "nh": 1663, "xq": 41.3, "xh": 39.4, "w": 13.3, "wc": "above average walkability"}, {"s": "West Side Avenue", "v": "HBLR", "t": "Jersey City", "la": 40.71455, "lo": -74.08758, "pq": 6252, "ph": 23634, "sq": 708, "sh": 2959, "cq": 1473, "ch": 5708, "nq": 610, "nh": 2534, "xq": 28.5, "xh": 30.3, "w": 13.7, "wc": "above average walkability"}, {"s": "Tonnelle Avenue", "v": "HBLR", "t": "North Bergen", "la": 40.78733, "lo": -74.03126, "pq": 1998, "ph": 8055, "sq": 221, "sh": 999, "cq": 500, "ch": 1986, "nq": 86, "nh": 486, "xq": 11.8, "xh": 16.9, "w": 16.2, "wc": "most walkable"}, {"s": "Secaucus Junction", "v": "NJ TRANSIT rail", "t": "Secaucus", "la": 40.76119, "lo": -74.07582, "pq": 0, "ph": 1935, "sq": 0, "sh": 117, "cq": 0, "ch": 341, "nq": 0, "nh": 94, "xq": null, "xh": 13.7, "w": 6.5, "wc": "below average walkability"}, {"s": "Bergenline Avenue", "v": "HBLR", "t": "Union City", "la": 40.78222, "lo": -74.02227, "pq": 10113, "ph": 37844, "sq": 983, "sh": 4031, "cq": 2012, "ch": 8057, "nq": 1460, "nh": 5182, "xq": 41.0, "xh": 37.9, "w": 15.2, "wc": "above average walkability"}, {"s": "Lincoln Harbor", "v": "HBLR", "t": "Weehawken", "la": 40.7614, "lo": -74.024, "pq": 2090, "ph": 10658, "sq": 183, "sh": 1431, "cq": 251, "ch": 1920, "nq": 170, "nh": 1095, "xq": 14.7, "xh": 21.6, "w": 15.4, "wc": "most walkable"}, {"s": "Port Imperial", "v": "HBLR", "t": "Weehawken", "la": 40.77592, "lo": -74.01292, "pq": 5364, "ph": 21875, "sq": 589, "sh": 2485, "cq": 811, "ch": 3596, "nq": 622, "nh": 3200, "xq": 22.9, "xh": 33.4, "w": 15.2, "wc": "above average walkability"}, {"s": "All stations (unique residents, no double counting)", "v": "", "t": "Hudson County", "la": null, "lo": null, "pq": 130115, "ph": 343321, "sq": 11085, "sh": 36848, "cq": 21925, "ch": 64932, "nq": 23693, "nh": 53933, "xq": 40.3, "xh": 36.7, "w": 14.6, "wc": "above average walkability"}];
+const tot=R.find(r=>r.s.startsWith('All stations')),st=R.filter(r=>r!==tot);
+const f=n=>n.toLocaleString('en-US'),r10=n=>f(Math.round(n/10)*10),pc=n=>n==null?'–':Math.round(n)+'%';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.getElementById('figs').innerHTML=[
+ [r10(tot.ph),'people within ½ mile of a station (each counted once)'],
+ [r10(tot.pq),'within ¼ mile'],
+ [r10(tot.nh),'car-free households within ½ mile, '+pc(tot.xh)+' of households there'],
+ [r10(tot.sh),'seniors 65+ within ½ mile']].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
+const mx=Math.max(...st.map(r=>r.ph));
+const row=(r,c='')=>`<tr class="${c}"><td>${esc(r.s)}</td><td>${esc(r.v)}</td><td>${esc(r.t)}</td>
+<td class="bar"><span>${f(r.ph)} <small>(${f(r.pq)})</small></span>${c?'':`<b><i style="width:${r.ph/mx*100}%"></i><i style="width:${r.pq/mx*100}%"></i></b>`}</td>
+<td>${r10(r.sh)} <small>(${r10(r.sq)})</small></td><td>${r10(r.ch)} <small>(${r10(r.cq)})</small></td>
+<td>${r10(r.nh)} <small>(${r10(r.nq)})</small></td><td>${pc(r.xh)} <small>(${pc(r.xq)})</small></td>
+<td>${r.w.toFixed(1)} <small>${esc(r.wc)}</small></td></tr>`;
+let key='ph',dir=-1;
+const draw=()=>{const s=[...st].sort((a,b)=>{const x=a[key],y=b[key];return (typeof x==='string'?x.localeCompare(y):(x??-1)-(y??-1))*dir});
+ document.getElementById('b').innerHTML=s.map(r=>row(r)).join('')+row(tot,'tot');
+ document.querySelectorAll('th').forEach(th=>{const k=th.querySelector('button').dataset.k;if(k===key)th.setAttribute('aria-sort',dir<0?'descending':'ascending');else th.removeAttribute('aria-sort')})};
+document.querySelectorAll('th button').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.k;if(k===key)dir=-dir;else{key=k;dir=/^[svt]$/.test(k)?1:-1}draw()}));
+draw();
+addEventListener('claude:export',e=>e.detail.setRows('#t',R.map(r=>({Station:r.s,Services:r.v,Town:r.t,'Residents ½ mi':r.ph,'Residents ¼ mi':r.pq,'Seniors ½ mi':r.sh,'Seniors ¼ mi':r.sq,'Children ½ mi':r.ch,'Children ¼ mi':r.cq,'Car-free households ½ mi':r.nh,'Car-free households ¼ mi':r.nq,'Car-free share ½ mi':pc(r.xh),'Car-free share ¼ mi':pc(r.xq),'Walkability ½ mi':r.w,'Walkability category':r.wc}))));
+}
+</script></body></html>
