@@ -77,6 +77,28 @@
     "caveats": "A modelled index from 2017-2020 inputs on 2010 block groups, not a measured walk score: it does not see sidewalks, crossings, traffic safety or hills, and has no margin of error. Town values are population-weighted averages of block groups."
   },
   {
+    "id": "ride_shuttle",
+    "name": "Middlesex County RIDE community shuttle routes, stops and weekday timetables (formerly MCAT)",
+    "available": true,
+    "file": "ride_shuttle_stops.csv",
+    "geography": "routes M1 (New Brunswick - Jamesburg / Exit 8A) and M7 (South Amboy - Old Bridge - Brunswick Square Mall), 18 stops in 11 Middlesex County towns",
+    "description": "Middlesex County's community shuttle (RIDE, the county Department of Transportation's passenger office), open to everyone with no reservation: route lines, stop locations, which towns the shuttles serve, how many weekday trips stop at each stop and the first and last times, the fare ($1, $0.50 for seniors and people with disabilities) and the rule that a shuttle detours up to 3/4 mile off route on request. Used to answer which shuttle serves a town, when it runs, and how many residents or seniors live near a route or stop.",
+    "columns": ["route", "stop_name", "municipality", "lat", "lon", "weekday_stops", "first_time", "last_time", "route line geometry"],
+    "tools": ["ride_shuttle"],
+    "caveats": "From the Middlesex County Division of GIS open data portal; times transcribed from the county's Sept 2024 PDF schedules and approximate. Weekdays only. The reservation-only senior and disability service has no fixed route and is not modelled. Middlesex County only."
+  },
+  {
+    "id": "middlesex_facilities",
+    "name": "Middlesex County community facilities from the county open data portal (libraries, food pantries, supermarkets, grocery stores and bodegas, farm markets, senior centers, senior meal sites, community centers, county parks, municipal halls)",
+    "available": true,
+    "file": "middlesex_facilities.csv",
+    "geography": "581 sites in Middlesex County (not Essex, Hudson or Union)",
+    "description": "Locations of public libraries, food pantries, supermarkets, grocery stores and bodegas, farm markets, senior centers and offices on aging, senior congregate meal sites, community centers, Middlesex County parks and open space, and town halls, from the Middlesex County Division of GIS (including its Accessing Healthy Foods map). Used to count facilities in a town, find the nearest one to a station or town, and measure what share of residents or seniors live within walking distance of food, libraries or senior services.",
+    "columns": ["kind", "name", "address", "municipality", "lat", "lon"],
+    "tools": ["middlesex_facilities"],
+    "caveats": "Middlesex County only. The county's own lists: they can miss sites or include closed ones. Straight-line distances."
+  },
+  {
     "id": "nj_school_performance",
     "name": "NJ School Performance Reports (NJ Department of Education)",
     "available": false,

@@ -1,0 +1,582 @@
+kind,name,address,town_label,lat,lon,municipality,county
+community_center,Saint Demetrius Community Center,691 Roosevelt Avenue,Carteret,40.58436,-74.222817,Carteret,Middlesex
+community_center,Inspire Community Development Corporation,91 Jefferson Boulevard,Edison,40.506208,-74.404152,Edison,Middlesex
+community_center,Jewish Community Center/YMCA,1775 Oak Tree Road,Edison,40.571381,-74.3496,Edison,Middlesex
+community_center,Minie B Veal Community Center,1070 Grove Avenue,Edison,40.594654,-74.360714,Edison,Middlesex
+community_center,Helmetta Community Center,1 Brookside Place,Helmetta,40.376046,-74.425939,Helmetta,Middlesex
+community_center,Highland Park Community Center,220 S 6th Avenue,Highland Park,40.497802,-74.422024,Highland Park,Middlesex
+community_center,Metuchen YMCA,65 High Street,Metuchen,40.533302,-74.362847,Metuchen,Middlesex
+community_center,Monroe Community Center,120 Monmouth Road,Monroe,40.36956,-74.379251,Monroe,Middlesex
+community_center,New Brunswick Hub Teen Center,411 Joyce Kilmer Avenue,New Brunswick,40.483002,-74.459199,New Brunswick,Middlesex
+community_center,New Labor,55 Paterson Street,New Brunswick,40.495135,-74.445511,New Brunswick,Middlesex
+community_center,Unity Square Community Center,81 Remson Avenue,New Brunswick,40.487739,-74.445004,New Brunswick,Middlesex
+community_center,Old Bridge YMCA,1 Mannino Park Drive,Old Bridge,40.40845,-74.33564,Old Bridge,Middlesex
+community_center,Alexander F. Jankowski Community Center,1 Olive Street,Perth Amboy,40.509166,-74.27864,Perth Amboy,Middlesex
+community_center,"AmeriCorps Program, Jewish Renaissance Foundation",149 Kearny Avenue,Perth Amboy,40.503164,-74.269378,Perth Amboy,Middlesex
+community_center,Brighton Avenue Teen Center,56 Brighton Avenue,Perth Amboy,40.501407,-74.272593,Perth Amboy,Middlesex
+community_center,St. John the Baptist Community Center,404 Division Street,Perth Amboy,40.512458,-74.267442,Perth Amboy,Middlesex
+community_center,YMCA Piscataway Community Center,520 Hoes Lane,Piscataway,40.534808,-74.470977,Piscataway,Middlesex
+community_center,South Amboy YMCA,200 John T O'Leary Boulevard,South Amboy,40.477277,-74.275592,South Amboy,Middlesex
+community_center,Woodbridge Community Center,600 Main Street,Woodbridge,40.546855,-74.302141,Woodbridge,Middlesex
+county_park,Joseph Medwick Park,"Carteret, NJ 07008",Carteret,40.595906,-74.247979,Carteret,Middlesex
+county_park,Cedar Brook Natural Area,"Dey Rd, Cranbury, NJ 08512",Cranbury,40.333732,-74.538238,Cranbury,Middlesex
+county_park,Farrington Lake Natural Area,"Riva Ave, East Brunswick, NJ 08816 and South Brunswick, NJ 08852","East Brunswick, South Brunswick",40.434575,-74.4662,East Brunswick,Middlesex
+county_park,Tamarack Golf Course,"97 Hardenburg Ln, East Brunswick, NJ 08816",,40.420437,-74.451092,East Brunswick,Middlesex
+county_park,Tamarack Hollow Preserve,"Hillcrest Ave and Albrecht Ln, East Brunswick, NJ 08816",East Brunswick,40.424368,-74.470115,East Brunswick,Middlesex
+county_park,Beaver Crossing Park,"Shamrock Way, Edison, NJ 08820",Edison,40.595248,-74.367561,Edison,Middlesex
+county_park,Roosevelt Park,"Parsonage Rd, Edison, NJ 08837",Edison,40.551602,-74.340133,Edison,Middlesex
+county_park,Thomas A. Edison Park,"W Patrol Rd, Edison, NJ 08837",Edison,40.499156,-74.358942,Edison,Middlesex
+county_park,Jamesburg Park Conservation Area,"Helmetta Blvd and Old Stage Rd, East Brunswick, NJ 08816; Helmetta, NJ 08828; Monroe, NJ 08831; Spotswood, NJ 08884","East Brunswick, Helmetta, Monroe, Spotswood",40.377488,-74.426325,Helmetta,Middlesex
+county_park,Donaldson Park,"South 2nd Ave, Highland Park, NJ 08904",Highland Park,40.490105,-74.424231,Highland Park,Middlesex
+county_park,Red's Marina,"Highland Park, NJ 08904",Highland Park,40.490461,-74.433802,Highland Park,Middlesex
+county_park,Middlesex Greenway,"Metuchen, NJ 08840; Edison, NJ 08837; Woodbridge, NJ 08863","Metuchen, Edison, Woodbridge",40.539039,-74.368232,Metuchen,Middlesex
+county_park,Washington Avenue Property,"Milltown, NJ 08850",Milltown,40.454479,-74.436295,Milltown,Middlesex
+county_park,Manalapan Brook Greenway,"Helmetta, NJ 08828; Monroe, NJ 08831","Helmetta, Monroe",40.363318,-74.429921,Monroe,Middlesex
+county_park,Matchaponix Forest,"Monroe, NJ 08831",Monroe,40.352307,-74.390241,Monroe,Middlesex
+county_park,Story Farm,"Monroe, NJ 08831",Monroe,40.307197,-74.384977,Monroe,Middlesex
+county_park,Thompson Park,"Thompson Dr and Lakeview Ave, Monroe, NJ 08831",Monroe,40.341935,-74.436896,Monroe,Middlesex
+county_park,Thompson Park Conservation Area,"Prospect Plains Rd, Monroe, NJ 08831",Monroe,40.316253,-74.431225,Monroe,Middlesex
+county_park,Wigwam Brook Natural Area,"Monroe, NJ 08831",Monroe,40.337022,-74.443015,Monroe,Middlesex
+county_park,Liberty Square Pocket Park,"Neilson St, New Brunswick, NJ 08901",New Brunswick,40.494252,-74.442336,New Brunswick,Middlesex
+county_park,New Brunswick Landing,"Boyd Park, 575 Rt 18, New Brunswick, NJ 08901",New Brunswick,40.493938,-74.43775,New Brunswick,Middlesex
+county_park,Raritan River Conservation Area,"New Brunswick, NJ 08901",New Brunswick,40.488525,-74.418593,New Brunswick,Middlesex
+county_park,David B. Crabiel Park,"Milltown, NJ 08850 and North Brunswick, NJ 08902","Milltown, North Brunswick",40.463793,-74.445449,North Brunswick,Middlesex
+county_park,Finnegan's Lane Natural Area,"North Brunswick, NJ 08902",North Brunswick,40.430924,-74.505916,North Brunswick,Middlesex
+county_park,Cottrell Farm,"Cottrell Rd and Route 516, Old Bridge, NJ 08857",Old Bridge,40.405243,-74.293666,Old Bridge,Middlesex
+county_park,Deep Run Preserve,"Old Bridge, NJ 08857",Old Bridge,40.421807,-74.332073,Old Bridge,Middlesex
+county_park,John A. Phillips Park,"Maple St, Old Bridge, NJ 08857",Old Bridge,40.38261,-74.349624,Old Bridge,Middlesex
+county_park,John A. Phillips Preserve,"Pleasant Valley Rd and East Greystone Rd, Old Bridge, NJ 08857",Old Bridge,40.370437,-74.337552,Old Bridge,Middlesex
+county_park,Old Bridge Waterfront Park,"Rt 35 N, Old Bridge, NJ 08857",Old Bridge,40.458595,-74.245704,Old Bridge,Middlesex
+county_park,Whitney Woods,"Old Bridge, NJ 08857",Old Bridge,40.412633,-74.29716,Old Bridge,Middlesex
+county_park,Fayette Street Pocket Park,,Perth Amboy,40.513987,-74.279502,Perth Amboy,Middlesex
+county_park,Thomas Mundy Peterson Park,"500 High St, Perth Amboy, NJ 08861",Perth Amboy,40.513161,-74.26105,Perth Amboy,Middlesex
+county_park,Ambrose & Doty's Brook Natural Area,"South Randolphville Rd, Piscataway, NJ 08854",Piscataway,40.549193,-74.474456,Piscataway,Middlesex
+county_park,Johnson Park,"River Rd, Piscataway, NJ 08854","Piscataway, Highland Park",40.510579,-74.457209,Piscataway,Middlesex
+county_park,Raritan Landing Golf Course,"491 Sidney Rd, Piscataway, NJ 08854",,40.542476,-74.46046,Piscataway,Middlesex
+county_park,Plainsboro Preserve,"80 Scotts Corner Rd, Cranbury, NJ 08512",Cranbury,40.35159,-74.575501,Plainsboro,Middlesex
+county_park,The Meadows at Middlesex,"70 Hunters Glen Dr, Plainsboro, NJ 08536",,40.333216,-74.567322,Plainsboro,Middlesex
+county_park,Raritan Bay Waterfront Park,"201 John T O'Leary Blvd, South Amboy, NJ 08879 and Sayreville, NJ 08872","South Amboy, Sayreville",40.47822,-74.270133,Sayreville,Middlesex
+county_park,Sayreville Waterfront,"Sayreville, NJ 08879",Sayreville,40.499403,-74.295647,Sayreville,Middlesex
+county_park,Davidson's Mill Pond Park,"Riva Ave, South Brunswick 08852",South Brunswick,40.410042,-74.498797,South Brunswick,Middlesex
+county_park,Davidson's Mill Woods,"South Brunswick, NJ 08852",South Brunswick,40.399503,-74.48756,South Brunswick,Middlesex
+county_park,Heathcote Meadows Preserve,"21 Monroe Ct, Monmouth Junction, NJ 08852",South Brunswick,40.37629,-74.593346,South Brunswick,Middlesex
+county_park,Ireland Brook Conservation Area,"East Brunswick, NJ 08816 and South Brunswick, NJ 08852","East Brunswick, South Brunswick",40.412745,-74.469785,South Brunswick,Middlesex
+county_park,Pigeon Swamp Extension,"South Brunswick, NJ 08810",South Brunswick,40.388722,-74.488064,South Brunswick,Middlesex
+county_park,Princeton Gate Natural Area,"South Brunswick, NJ 08852",South Brunswick,40.391438,-74.577732,South Brunswick,Middlesex
+county_park,Scotts Corner Conservation Area,"50 Rowland Rd, South Brunswick, NJ 08852",South Brunswick,40.350276,-74.551196,South Brunswick,Middlesex
+county_park,Shallow Brook Conservation Area,"South Brunswick, NJ 08852",South Brunswick,40.347386,-74.519248,South Brunswick,Middlesex
+county_park,Van Dyke Farm,"South Brunswick, NJ 08852",South Brunswick,40.399692,-74.46492,South Brunswick,Middlesex
+county_park,Adams Farm,"South Plainfield, NJ 07080",South Plainfield,40.569511,-74.39327,South Plainfield,Middlesex
+county_park,Spring Lake Park,"Plainfield Ave, South Plainfield, NJ 07080",South Plainfield,40.585079,-74.412089,South Plainfield,Middlesex
+county_park,Woodbrook Corners Natural Area,"South Plainfield, NJ 07080",South Plainfield,40.556702,-74.401883,South Plainfield,Middlesex
+county_park,Causeway Park,"Causeway St, South River, NJ 08882",South River,40.454138,-74.372351,South River,Middlesex
+county_park,South River Waterfront,"South River, NJ 08882",South River,40.437722,-74.3602,South River,Middlesex
+county_park,Alvin P. Williams Memorial Park,"Cliff Rd, Woodbridge, NJ 07077",Woodbridge,40.554317,-74.252911,Woodbridge,Middlesex
+county_park,Fords Park,"King George's Post Rd, Woodbridge, NJ 07095",Woodbridge,40.537572,-74.30149,Woodbridge,Middlesex
+county_park,Merrill Park,"Fairview Ave, Woodbridge, NJ 07067",Woodbridge,40.578139,-74.308083,Woodbridge,Middlesex
+county_park,Pin Oak Forest,"Woodbridge, NJ 07001",Woodbridge,40.58567,-74.261303,Woodbridge,Middlesex
+county_park,William Warren Park,"Florida Grove Rd, Woodbridge, NJ 07095",Woodbridge,40.540434,-74.282103,Woodbridge,Middlesex
+farm_market,Protinick Farms,"330 Dey Rd, Cranbury, NJ 08512",Cranbury,40.336234,-74.546744,Cranbury,Middlesex
+farm_market,Clark Farms,"416 Dunhams Corner Rd, East Brunswick, NJ 08816",East Brunswick,40.402848,-74.44347,East Brunswick,Middlesex
+farm_market,Conover Nursery,"44 Fern Rd, East Brunswick, NJ 08816",East Brunswick,40.402915,-74.422285,East Brunswick,Middlesex
+farm_market,Dunham's Corner Farm Market,"349 Dunhams Corner Rd, East Brunswick, NJ 08816",East Brunswick,40.413501,-74.446115,East Brunswick,Middlesex
+farm_market,Ferris Farms,"690 Cranbury Rd, East Brunswick, NJ 08816",East Brunswick,40.398344,-74.430754,East Brunswick,Middlesex
+farm_market,Giamarese Farm & Orchards,"155 Fresh Ponds Rd, East Brunswick, NJ 08816",East Brunswick,40.422313,-74.45922,East Brunswick,Middlesex
+farm_market,Kelemen Farmers Market,"533 Cranbury Rd, East Brunswick, NJ 08816",East Brunswick,40.417625,-74.413064,East Brunswick,Middlesex
+farm_market,Lonicera Farm LLC,"44 Farms Rd, East Brunswick, NJ 08816",East Brunswick,40.435983,-74.411362,East Brunswick,Middlesex
+farm_market,Barton Nursery,"949 New Durham Rd, Edison, NJ 08817",Edison,40.542318,-74.401052,Edison,Middlesex
+farm_market,Edison Farmers Market,"925 Amboy Ave, Edison, NJ 08837",Edison,40.532925,-74.332529,Edison,Middlesex
+farm_market,Highland Park Farmers Market,"212 Raritan Ave, Highland Park, NJ 08904",Highland Park,40.498453,-74.429439,Highland Park,Middlesex
+farm_market,Metuchen Farmers Market,"New St and Pearl St, Town Plaza, Metuchen, NJ 08840",Metuchen,40.541438,-74.362882,Metuchen,Middlesex
+farm_market,"ANT Nursery, Inc.","1439 Perrineville Rd, Monroe, 08831",Monroe,40.278309,-74.436441,Monroe,Middlesex
+farm_market,CountryView Farms & Nursery,"599 Buckelew Ave, Monroe, NJ 08831",Monroe,40.309577,-74.380478,Monroe,Middlesex
+farm_market,Cranbury Brook Farm,"308 Federal Rd, Monroe, NJ 08831",Monroe,40.290613,-74.457678,Monroe,Middlesex
+farm_market,Etsch Farm,"556 Buckelew Ave (Rt. 522), Monroe, NJ 08831",Monroe,40.315428,-74.388635,Monroe,Middlesex
+farm_market,Farmer Al's Market & Greenhouses,"387 Buckelew Ave, Monroe, NJ 08831",Monroe,40.334187,-74.416007,Monroe,Middlesex
+farm_market,Federal Farm Market,"224 Federal Rd, Monroe, NJ 08831",Monroe,40.290606,-74.438723,Monroe,Middlesex
+farm_market,Gasko's Family Farm & Greenhouses,"112 Federal Rd, Monroe, NJ 08831",Monroe,40.29579,-74.400418,Monroe,Middlesex
+farm_market,Indyk's Farm,"595 Spotswood Englishtown Rd, Monroe, NJ 08831",Monroe,40.336482,-74.378366,Monroe,Middlesex
+farm_market,Pop's Farm Market and Garden Center,"238 Station Rd, Monroe, NJ 08831",Monroe,40.302958,-74.48258,Monroe,Middlesex
+farm_market,Tidbury Creek Farms & Nursery,"313 Spotswood Gravel Hill Rd, Monroe, NJ 08831",Monroe,40.334165,-74.407067,Monroe,Middlesex
+farm_market,Twin Ponds Nursery Inc.,"194 Federal Rd, Monroe, NJ 08831",Monroe,40.290653,-74.430333,Monroe,Middlesex
+farm_market,New Brunswick Community Farmers Market,"178 Jones Ave, NBCFM Market Pavilion, New Brunswick, NJ 08901",New Brunswick,40.479655,-74.444032,New Brunswick,Middlesex
+farm_market,New Brunswick Community Farmers Market - Location 2,"108 Albany St, Kilmer Square Park, New Brunswick, NJ 08901",New Brunswick,40.496532,-74.444077,New Brunswick,Middlesex
+farm_market,Cook's Market at Rutgers Garden,"130 Log Cabin Rd, New Brunswick, NJ 08901",New Brunswick,40.473318,-74.425822,North Brunswick,Middlesex
+farm_market,Rutgers Student Farm,"130 Log Cabin Rd, New Brunswick",New Brunswick,40.470893,-74.426664,North Brunswick,Middlesex
+farm_market,Hauser Hill Farms,"261 Ticetown Rd, Old Bridge, NJ 08857",Old Bridge,40.392508,-74.293662,Old Bridge,Middlesex
+farm_market,Schmidt's Farm,"1734 Old Bridge Englishtown Rd, Old Bridge, NJ 08857",Old Bridge,40.363083,-74.354427,Old Bridge,Middlesex
+farm_market,Suburban Acres Farm,"Rt. 527 & John Wall Rd, Old Bridge, NJ 08857",Old Bridge,40.342679,-74.358038,Old Bridge,Middlesex
+farm_market,Lee Orchard Garden,"12 Nostrand Rd, Cranbury, NJ 08512",Cranbury,40.309102,-74.574074,Plainsboro,Middlesex
+farm_market,Simonson Farms & Brown Dog Produce,"118 Dey Rd, Cranbury, NJ 08512",Cranbury,40.335399,-74.555034,Plainsboro,Middlesex
+farm_market,Stults Farm,"146 Cranbury Neck Rd, Plainsboro, NJ 08536",Plainsboro,40.312075,-74.570783,Plainsboro,Middlesex
+farm_market,Dieker's Farm Market,"810 Bordentown Ave, South Amboy, NJ 08879",South Amboy,40.470797,-74.291395,Sayreville,Middlesex
+farm_market,Amato's Garden Center,"47 Deans Rhode Hall Road, Monmouth Junction, NJ 08852",South Brunswick,40.402222,-74.50891,South Brunswick,Middlesex
+farm_market,Ann's Market,"173 Davidson's Mill Rd, South Brunswick, NJ 08902",South Brunswick,40.409023,-74.471865,South Brunswick,Middlesex
+farm_market,Barclays Tree Farm,"35 Orchardside Dr, Cranbury, NJ 08512",Cranbury,40.337433,-74.537972,South Brunswick,Middlesex
+farm_market,Crossroads Nursery,"981 Georges Rd, Monmouth Junction, NJ 08852",South Brunswick,40.409645,-74.507691,South Brunswick,Middlesex
+farm_market,Duchess Farms,"81 Davidson's Mill Rd, North Brunswick, NJ 08902",North Brunswick,40.412819,-74.487597,South Brunswick,Middlesex
+farm_market,Fresh Ponds Farm,"8 Selma Dr, Monroe, NJ 08831",Monroe,40.401189,-74.479556,South Brunswick,Middlesex
+farm_market,Habiak Farms,"317 Deans Rhode Hall Rd, Dayton, NJ 08810",South Brunswick,40.384336,-74.465438,South Brunswick,Middlesex
+farm_market,Krygier's Nursery,"741 Cranbury South River Rd, Jamesburg, NJ 08831",Jamesburg,40.391543,-74.438014,South Brunswick,Middlesex
+farm_market,Pleasant Hill Farm,"192 Ridge Rd, Dayton, NJ 08810",South Brunswick,40.374411,-74.475448,South Brunswick,Middlesex
+farm_market,Von Thun's Country Farm Market,"519 Ridge Rd, Monmouth Junction, NJ 08852",South Brunswick,40.378678,-74.530438,South Brunswick,Middlesex
+farm_market,Coppola's Garden Center,"1600 New Durham Rd, South Plainfield, NJ 07080",South Plainfield,40.544598,-74.413254,South Plainfield,Middlesex
+farm_market,Woodbridge Farmers Market,"400 Rahway Ave, Parker Press Park, Woodbridge, NJ 07095",Woodbridge,40.571564,-74.272462,Woodbridge,Middlesex
+food_pantry,Carteret Calvary Baptist Church – Reflection of God the Way Ministry,"38 McKinley Avenue, Carteret, NJ 07008",Carteret,40.573414,-74.227733,Carteret,Middlesex
+food_pantry,Middlesex County Office of Aging and Disabled Services Senior Meal Program,"Thomas J. Deverin Community Center, 100 Cooke Ave, Carteret, NJ 07008",Carteret,40.578907,-74.219219,Carteret,Middlesex
+food_pantry,"St. Joseph’s Parish, St. Vincent DePaul Food Pantry","55 High St, Carteret, NJ 07008",Carteret,40.57488,-74.221998,Carteret,Middlesex
+food_pantry,First Presbyterian Church of Cranbury - Skeet’s Pantry,"22 South Main St, Cranbury, NJ 08512",Cranbury,40.307412,-74.518596,Cranbury,Middlesex
+food_pantry,Living Hope Outreach Center,"201 Whittier Ave, Dunellen, NJ 08812",Dunellen,40.587412,-74.461807,Dunellen,Middlesex
+food_pantry,Aldersgate Outreach Community Center,"562 Ryders Ln, East Brunswick, NJ 08816",East Brunswick,40.420635,-74.419962,East Brunswick,Middlesex
+food_pantry,Raritan Valley YMCA,"144 Tices Ln, East Brunswick, NJ 08816",East Brunswick,40.452744,-74.415553,East Brunswick,Middlesex
+food_pantry,St. Mary & St. Stephen Coptic Church,"12 Gates Ave, East Brunswick, NJ 08816",East Brunswick,40.476895,-74.40017,East Brunswick,Middlesex
+food_pantry,Community Presbyterian Church,"75 Glenville Rd, Edison, NJ 08817",Edison,40.517235,-74.388044,Edison,Middlesex
+food_pantry,Edison Housing Authority,"14 Reverend Samuel Carpenter Blvd, Edison, NJ 08820",Edison,40.594595,-74.364277,Edison,Middlesex
+food_pantry,"Guardian Angels Church, Society of St. Vincent De Paul","37 Market St, Edison, NJ 08817",Edison,40.502409,-74.395317,Edison,Middlesex
+food_pantry,Hands of Hope for the Community,"2136 Woodbridge Avenue, PO Box 1057, Edison, NJ 08818",Edison,40.500415,-74.396061,Edison,Middlesex
+food_pantry,Middlesex County Office of Aging and Disabled Services Senior Meal Program,"Edison Senior Center, 2963 Woodbridge Ave, Edison, NJ 08817",Edison,40.516986,-74.351593,Edison,Middlesex
+food_pantry,New Beginnings Church of the Nazarene,"80 Jefferson Blvd, Edison, NJ 08817",Edison,40.505483,-74.403583,Edison,Middlesex
+food_pantry,St. Paul's Evangelical Lutheran Church,"445 Old Post Rd, Edison, NJ 08817",Edison,40.514295,-74.382427,Edison,Middlesex
+food_pantry,New Life Food Pantry,"56 Main St, St. George Church, Helmetta, NJ 08828",Helmetta,40.377463,-74.420681,Helmetta,Middlesex
+food_pantry,Highland Park Community Food Pantry,"220 South 6th Ave, Highland Park Community Center, Highland Park, NJ 08904",Highland Park,40.497739,-74.421944,Highland Park,Middlesex
+food_pantry,Highland Park Gives a Hoot,"600 Benner St, Teen Center, Highland Park, NJ 08904",Highland Park,40.498767,-74.421779,Highland Park,Middlesex
+food_pantry,Calvary Chapel Crossfields,"15 Half Acre Rd, Jamesburg, NJ 08831",Jamesburg,40.346913,-74.449919,Jamesburg,Middlesex
+food_pantry,Presbyterian Church of Jamesburg – Deacon’s Food Cupboard,"175 Gatzmer Ave, Jamesburg, NJ 08831",Jamesburg,40.348947,-74.438837,Jamesburg,Middlesex
+food_pantry,First Presbyterian Church of Metuchen,"270 Woodbridge Ave, Metuchen, NJ 08840",Metuchen,40.540508,-74.357528,Metuchen,Middlesex
+food_pantry,St. Francis Cathedral Social Concerns,"45 Library Pl, Metuchen, NJ 08840",Metuchen,40.545397,-74.362017,Metuchen,Middlesex
+food_pantry,First Bilingual SDA Church Food Pantry,"111 Howard Ave, Middlesex, NJ 08846",Middlesex Borough,40.574061,-74.509281,Middlesex Borough,Middlesex
+food_pantry,Middlesex Elks 1488,"545 Bound Brook Rd, Middlesex, NJ 08846",Middlesex Borough,40.583053,-74.487587,Middlesex Borough,Middlesex
+food_pantry,"Jewish Family Services of Middlesex County, Monroe","1600 Perrineville Road, Suite 52 (Concordia Shopping Center), Monroe, NJ 08831",Monroe,40.31579,-74.439927,Monroe,Middlesex
+food_pantry,Monroe Township Office of Senior Services,"12 Halsey Reed Rd, Monroe, NJ 08831",Monroe,40.287783,-74.47416,Monroe,Middlesex
+food_pantry,Abundant Life Family Worship Church,"259 George St, New Brunswick, NJ 08901",New Brunswick,40.490814,-74.441986,New Brunswick,Middlesex
+food_pantry,Bayard Street Presbyterian Church,"107 Bayard St, PO Box 1207, New Brunswick, NJ 08901",New Brunswick,40.493973,-74.447954,New Brunswick,Middlesex
+food_pantry,Central Jersey Diaper Bank/Anshe Emeth Community Development Corporation,"222 Livingston Ave, New Brunswick, NJ 08901",New Brunswick,40.485532,-74.451594,New Brunswick,Middlesex
+food_pantry,"Choice Food and Resource Center at Unity Square, Catholic Charities","81 Remsen Ave, New Brunswick, NJ 08901",New Brunswick,40.487668,-74.444945,New Brunswick,Middlesex
+food_pantry,"Ebenezer Baptist Church, Feed My Sheep Ministry, Food Pantry","126 Lee Ave, New Brunswick, NJ 08901",New Brunswick,40.485619,-74.449112,New Brunswick,Middlesex
+food_pantry,Elijah's Promise,"18 Neilson St, New Brunswick, NJ 08901",New Brunswick,40.488801,-74.43952,New Brunswick,Middlesex
+food_pantry,Five Loaves Food Pantry Store at Second Reformed Church of New Brunswick,"100 College Ave, New Brunswick, NJ 08901",New Brunswick,40.501249,-74.450616,New Brunswick,Middlesex
+food_pantry,Greater Brunswick Charter School,"429 Joyce Kilmer Ave, New Brunswick, NJ 08901",New Brunswick,40.479938,-74.462176,New Brunswick,Middlesex
+food_pantry,Greater Worship Kingdom Church,"178 Jones Ave, New Brunswick, NJ 08901",New Brunswick,40.480095,-74.444576,New Brunswick,Middlesex
+food_pantry,Mt. Zion Family Worship Church,"62 Larch Ave, New Brunswick, NJ 08901",New Brunswick,40.477552,-74.442625,New Brunswick,Middlesex
+food_pantry,New Beginnings at Mount Calvary Missionary Church,"150 Throop Ave, New Brunswick, NJ 08901",New Brunswick,40.483465,-74.446183,New Brunswick,Middlesex
+food_pantry,New Brunswick Seventh Day Adventist Church,"339 Livingston Ave, New Brunswick, NJ 08901",New Brunswick,40.482491,-74.455922,New Brunswick,Middlesex
+food_pantry,PRAB - Early Childhood Centers,"PO Box 240, New Brunswick, NJ 08901",New Brunswick,40.488488,-74.457567,New Brunswick,Middlesex
+food_pantry,Salvation Army Family and Community Emergency Center,"287 Handy St, PO Box 5724, New Brunswick, NJ 08901",New Brunswick,40.489704,-74.451413,New Brunswick,Middlesex
+food_pantry,Sharon Baptist Church/PRAB Food Pantry,"25 Howard St, New Brunswick, NJ 08901",New Brunswick,40.480529,-74.446092,New Brunswick,Middlesex
+food_pantry,St. Alban’s Church Food Pantry,"148 Lee Ave, New Brunswick, NJ 08901",New Brunswick,40.484758,-74.45004,New Brunswick,Middlesex
+food_pantry,"St. Vincent De Paul Food Pantry, New Brunswick","29 Abeel St, New Brunswick, NJ 08901",New Brunswick,40.489017,-74.439963,New Brunswick,Middlesex
+food_pantry,Suydam Street Reformed Church,"74 Drift St, New Brunswick, NJ 08901",New Brunswick,40.490391,-74.449325,New Brunswick,Middlesex
+food_pantry,Tabernacle Baptist Church,"239 George St, New Brunswick, NJ 08901",New Brunswick,40.490073,-74.441506,New Brunswick,Middlesex
+food_pantry,United Methodist Church at New Brunswick,"323 George St, New Brunswick, NJ 08901",New Brunswick,40.493536,-74.44326,New Brunswick,Middlesex
+food_pantry,North Brunswick Food Bank / Helping Other People Eat (HOPE),"15 Linwood Pl, North Brunswick, NJ 08902",North Brunswick,40.470977,-74.460074,North Brunswick,Middlesex
+food_pantry,Calvary Chapel Old Bridge - Broken Loaves Food & Raiment Ministry,"139 White Oak Ln, Old Bridge, NJ 08857",Old Bridge,40.409609,-74.319793,Old Bridge,Middlesex
+food_pantry,Grace Christian Fellowship Ministries,"40 Madison Ave, Old Bridge, NJ 08857",Old Bridge,40.409829,-74.362902,Old Bridge,Middlesex
+food_pantry,Old Bridge Township Food Bank,"One Old Bridge Plaza, Old Bridge, NJ 08857",Old Bridge,40.403422,-74.297656,Old Bridge,Middlesex
+food_pantry,Cathedral CDC Social Services – Mercy House Food Pantry,"282 McClellan St, Perth Amboy, NJ 08861",Perth Amboy,40.508936,-74.27105,Perth Amboy,Middlesex
+food_pantry,Iglesia Ciudad de Refugio,"436 Market St, Perth Amboy, NJ 08861",Perth Amboy,40.511101,-74.282234,Perth Amboy,Middlesex
+food_pantry,Jewish Renaissance Foundation (JRF) – Bayside Family Success Center (FSC),"500 Dobranski Dr, Perth Amboy, NJ 08861",Perth Amboy,40.530932,-74.279265,Perth Amboy,Middlesex
+food_pantry,Jewish Renaissance Foundation (JRF) – Silver Linings “My Choice Store”,"149 Kearny Ave, Perth Amboy, NJ 08861",Perth Amboy,40.50355,-74.269168,Perth Amboy,Middlesex
+food_pantry,Middlesex County Office of Aging and Disabled Services Senior Meal Program,"Alexander J. Jankowski Community Center, 1 Olive St, Perth Amboy, NJ 08861",Perth Amboy,40.509146,-74.278632,Perth Amboy,Middlesex
+food_pantry,Our Lady of Fatima Bread of Life Food Pantry,"380 Smith St, Perth Amboy, NJ 08861",Perth Amboy,40.511896,-74.279203,Perth Amboy,Middlesex
+food_pantry,Radiant Community Church - Lighthouse Food Pantry and Soup Kitchen,"446 Market St, Perth Amboy, NJ 08861",Perth Amboy,40.511275,-74.282722,Perth Amboy,Middlesex
+food_pantry,"Raritan Bay YMCA Center for Support, Success, and Prosperity","392 Smith St, Perth Amboy, NJ 08861",Perth Amboy,40.512084,-74.279607,Perth Amboy,Middlesex
+food_pantry,Salvation Army,"433 State St, Perth Amboy, NJ 08861",Perth Amboy,40.513452,-74.265806,Perth Amboy,Middlesex
+food_pantry,"St. Peter's Episcopal Church, Peter’s Pantry","183 Rector St, Perth Amboy, NJ 08861",Perth Amboy,40.503724,-74.265066,Perth Amboy,Middlesex
+food_pantry,"St. Vincent De Paul Food Pantry, Perth Amboy","230 New Brunswick Ave, Perth Amboy, NJ 08861",Perth Amboy,40.512446,-74.270599,Perth Amboy,Middlesex
+food_pantry,"FISH, Inc. Dunellen Area","456 New Market Rd, Piscataway, NJ 08854",Piscataway,40.578676,-74.459535,Piscataway,Middlesex
+food_pantry,Fish and Our Lady of Fatima Catholic Church - Fishes and Loaves Cafe (Soup Kitchen),"499 New Market Rd, Piscataway, NJ 08854",Piscataway,40.578107,-74.457457,Piscataway,Middlesex
+food_pantry,James O.  Bryant Food Pantry,"6 Ethel Rd, Piscataway, NJ 08854",Piscataway,40.535675,-74.412442,Piscataway,Middlesex
+food_pantry,Middlesex County Office of Aging and Disabled Services Senior Meal Program,"Piscataway Senior Center, 700 Buena Vista Boulevard, Piscataway, NJ 08854",Piscataway,40.536137,-74.472185,Piscataway,Middlesex
+food_pantry,Muslim Center of Middlesex County Food Pantry,"1000 Hoes Ln, Piscataway, NJ 08854",Piscataway,40.529627,-74.468158,Piscataway,Middlesex
+food_pantry,Radiant Church,"121 Centennial Ave, Piscataway, NJ 08854",Piscataway,40.542889,-74.501801,Piscataway,Middlesex
+food_pantry,Zion Hill Baptist Church Food Pantry,"450 Highland Ave, Piscataway, NJ 08854",Piscataway,40.53222,-74.478435,Piscataway,Middlesex
+food_pantry,Zion Hill Baptist Church – Faith’s Kitchen - CLOSED UNTIL FURTHER NOTICE,"450 Highland Ave, Piscataway, NJ 08854",Piscataway,40.532292,-74.478479,Piscataway,Middlesex
+food_pantry,Plainsboro Township Food Pantry,"641 Plainsboro Rd, Plainsboro, NJ 08536 (Front-end of Municipal Building, plaza level)",Plainsboro,40.333352,-74.586452,Plainsboro,Middlesex
+food_pantry,The Pantry,"20 Schalks Crossing Road, Princeton Alliance Church, Plainsboro, NJ 08536",Plainsboro,40.339563,-74.592689,Plainsboro,Middlesex
+food_pantry,"Epic Church, World Outreach Center","2707 Main St, Sayreville, NJ 08872",Sayreville,40.494367,-74.304403,Sayreville,Middlesex
+food_pantry,Messiah Lutheran Church,"3091 Bordentown Ave, Sayreville, NJ 08859",Sayreville,40.452437,-74.31267,Sayreville,Middlesex
+food_pantry,Sayreville Care & Share Food Bank,"423 Main St, Senior Center, Sayreville, NJ 08872",Sayreville,40.471425,-74.350383,Sayreville,Middlesex
+food_pantry,First Presbyterian Church of South Amboy,"150 North Broadway, PO Box 787, South Amboy, NJ 08879",South Amboy,40.484798,-74.281912,South Amboy,Middlesex
+food_pantry,"Abundant Life Christian Center, Living Waters","2245 Route 130, Suite 101, Dayton, NJ 08810",South Brunswick,40.382518,-74.503747,South Brunswick,Middlesex
+food_pantry,Islamic Society of Central Jersey Food Pantry,"4145 US Hwy 1, Monmouth Junction, NJ 08852",South Brunswick,40.387736,-74.571242,South Brunswick,Middlesex
+food_pantry,"Jewish Family Services of Middlesex County, North Brunswick","219-C Blackhorse Ln, North Brunswick, NJ 08902",North Brunswick,40.420782,-74.514001,South Brunswick,Middlesex
+food_pantry,South Brunswick Township Food Pantry,"540 Ridge Rd, Social Services Office, Monmouth Junction, NJ 08852",South Brunswick,40.383315,-74.536059,South Brunswick,Middlesex
+food_pantry,Sacred Heart Church Social Concerns,"200 Randolph Ave, South Plainfield, NJ 07080",South Plainfield,40.581991,-74.409378,South Plainfield,Middlesex
+food_pantry,South Plainfield Social Services Department,"90 Maple Ave, South Plainfield, NJ 07080",South Plainfield,40.582018,-74.414402,South Plainfield,Middlesex
+food_pantry,St. Stephen Lutheran Church Food Pantry,"3145 Park Ave, South Plainfield, NJ 07080",South Plainfield,40.585052,-74.394229,South Plainfield,Middlesex
+food_pantry,South River Food Bank,"98 Jackson Ave, South River, NJ 08882",South River,40.447861,-74.380687,South River,Middlesex
+food_pantry,The Heart of South River at Tabernacle Baptist Church,"130 Main St, South River, NJ 08882",South River,40.447992,-74.384345,South River,Middlesex
+food_pantry,"Union Baptist Church, Joshua Center Food Bank","76 Washington St, South River, NJ 08882",South River,40.448634,-74.382121,South River,Middlesex
+food_pantry,"When Action Meets Compassion, Lives are Changed","199 Whitehead Ave, South River, NJ 08882",South River,40.449697,-74.376858,South River,Middlesex
+food_pantry,Churches United For People,"455 Main St, Spotswood, NJ 08884",Spotswood,40.392911,-74.387563,Spotswood,Middlesex
+food_pantry,St. Peter's Episcopal Church,"505 Main St, Spotswood, NJ 08884",Spotswood,40.392013,-74.389236,Spotswood,Middlesex
+food_pantry,Evangel Church of Woodbridge,"48 Berkley St, Iselin, NJ 08820",Woodbridge,40.571756,-74.319546,Woodbridge,Middlesex
+food_pantry,Fellowship Bible Church,"121 East Prospect Ave, Woodbridge, NJ 07095",Woodbridge,40.567597,-74.275619,Woodbridge,Middlesex
+food_pantry,First Congregational Church of Woodbridge,"539 Barron Ave, Woodbridge, NJ 07095",Woodbridge,40.559792,-74.279319,Woodbridge,Middlesex
+food_pantry,First Presbyterian Church of Avenel,"621 East Woodbridge Ave, Avenel, NJ 07001",Woodbridge,40.58067,-74.282376,Woodbridge,Middlesex
+food_pantry,First Presbyterian Church of Iselin,"1295 Oak Tree Rd, Iselin, NJ 08830",Woodbridge,40.573363,-74.322867,Woodbridge,Middlesex
+food_pantry,First Presbyterian Church of Woodbridge,"600 Rahway Ave, Woodbridge, NJ 07095",Woodbridge,40.562145,-74.273451,Woodbridge,Middlesex
+food_pantry,H.O.P. Center,"1284 St. Georges Ave, 2nd Floor, Avenel, NJ 07001",Woodbridge,40.582513,-74.293191,Woodbridge,Middlesex
+food_pantry,Heaven's Helpers,"393 Pearl St, VFW Post 4410, Woodbridge, NJ 07095",Woodbridge,40.555145,-74.278403,Woodbridge,Middlesex
+food_pantry,St. Anthony of Padua Food Pantry,"436 Port Reading Ave, Port Reading, NJ 07064",Woodbridge,40.565217,-74.253714,Woodbridge,Middlesex
+food_pantry,St. Cecelia's Food Pantry,"45 Wilus Way, Iselin, NJ 08830",Woodbridge,40.57405,-74.322739,Woodbridge,Middlesex
+food_pantry,St. James Emergency Food Pantry,"174 Grove St, Woodbridge, NJ 07095",Woodbridge,40.552492,-74.282413,Woodbridge,Middlesex
+food_pantry,Trinity Episcopal Church Food Pantry,"650 Rahway Ave at Trinity Lane, Woodbridge, NJ 07095",Woodbridge,40.563868,-74.272878,Woodbridge,Middlesex
+food_pantry,Trinity Episcopal Church Soup Kitchen -  OPEN FOR TAKE OUT ONLY,"650 Rahway Ave at Trinity Lane, Woodbridge, NJ 07095",Woodbridge,40.563876,-74.272629,Woodbridge,Middlesex
+grocery_or_bodega,Carteret Grocery,"321 Pershing Ave, Carteret, NJ 07008",Carteret,40.582633,-74.218417,Carteret,Middlesex
+grocery_or_bodega,Cooke Avenue Food Mart,"24 Cooke Ave, Carteret, NJ 07008",Carteret,40.577156,-74.220326,Carteret,Middlesex
+grocery_or_bodega,La Primera Grocery,"63 Union St #3325, Carteret, NJ 07008",Carteret,40.570216,-74.225448,Carteret,Middlesex
+grocery_or_bodega,ShopRite,"801 Roosevelt Ave, Carteret, NJ 07008",Carteret,40.588903,-74.228147,Carteret,Middlesex
+grocery_or_bodega,Tropical Supermarket,"446 North Ave, Dunellen, NJ 08812",Dunellen,40.589657,-74.467053,Dunellen,Middlesex
+grocery_or_bodega,Aldi,"50 Racetrack Rd, East Brunswick, NJ 08816",East Brunswick,40.429675,-74.386422,East Brunswick,Middlesex
+grocery_or_bodega,Mike's Country Market,"200 Riva Ave, East Brunswick, NJ 08816",East Brunswick,40.447288,-74.446155,East Brunswick,Middlesex
+grocery_or_bodega,RS Food Mart & Deli,"219 Riva Ave, East Brunswick, NJ 08816",East Brunswick,40.446718,-74.447275,East Brunswick,Middlesex
+grocery_or_bodega,Route 18 Farmers Market,"253 Route 18, East Brunswick, NJ 08816",East Brunswick,40.462139,-74.405804,East Brunswick,Middlesex
+grocery_or_bodega,ShopRite,"14-22 W Prospect St, East Brunswick, NJ 08816",East Brunswick,40.456995,-74.396361,East Brunswick,Middlesex
+grocery_or_bodega,Stop and Shop,"647 Route 18, East Brunswick, NJ 08816",East Brunswick,40.431956,-74.391303,East Brunswick,Middlesex
+grocery_or_bodega,Sunshine International Food Market,"415 Route 18, East Brunswick, NJ 08816",East Brunswick,40.446795,-74.397807,East Brunswick,Middlesex
+grocery_or_bodega,Walmart Superstore,"290 Route 18, East Brunswick, NJ 08816",East Brunswick,40.458876,-74.398863,East Brunswick,Middlesex
+grocery_or_bodega,99 Ranch Market,"561 Route 1, Edison, NJ 08817",Edison,40.507129,-74.396472,Edison,Middlesex
+grocery_or_bodega,Aldi,"2140 Route 27, Edison, NJ 08817",Edison,40.527181,-74.384568,Edison,Middlesex
+grocery_or_bodega,Apna Bazar Cash and Carry,"1700 Oaktree Rd, Edison, NJ 08820",Edison,40.573986,-74.345849,Edison,Middlesex
+grocery_or_bodega,BJ's Wholesale Club,"1000 Route 1, Edison, NJ 08817",Edison,40.517635,-74.366801,Edison,Middlesex
+grocery_or_bodega,Costco,"205 Vineyard Rd, Edison, NJ 08817",Edison,40.530365,-74.375295,Edison,Middlesex
+grocery_or_bodega,H Mart,"1761 Route 27, Edison, NJ 08817",Edison,40.513632,-74.407923,Edison,Middlesex
+grocery_or_bodega,India Grocers,"1665 Oak Tree Rd, Edison, NJ 08820",Edison,40.570844,-74.340629,Edison,Middlesex
+grocery_or_bodega,Indian Grocery Outlet,"180 Talmadge Rd, Edison, NJ 08817",Edison,40.536399,-74.396348,Edison,Middlesex
+grocery_or_bodega,Kam Man Food,"511 Old Post Rd, Edison, NJ 08817",Edison,40.515114,-74.37752,Edison,Middlesex
+grocery_or_bodega,Lotte Plaza Market,"1199 Amboy Ave, Edison, NJ 08837",Edison,40.535186,-74.346302,Edison,Middlesex
+grocery_or_bodega,Sam's Club,"883 Route 1, Edison, NJ 08817",Edison,40.517409,-74.37663,Edison,Middlesex
+grocery_or_bodega,ShopRite,"775 Route 1, Edison, NJ 08817",Edison,40.512455,-74.383563,Edison,Middlesex
+grocery_or_bodega,Stop and Shop,"1049 Route 1 South, Edison, NJ 08837",Edison,40.524279,-74.363354,Edison,Middlesex
+grocery_or_bodega,Stop and Shop,"1083 Inman Ave, Edison, NJ 08820",Edison,40.595493,-74.362738,Edison,Middlesex
+grocery_or_bodega,Target,"100 Parsonage Rd, Edison, NJ 08837",Edison,40.551879,-74.33226,Edison,Middlesex
+grocery_or_bodega,Walmart,"2220 Route 27, Edison, NJ 08817",Edison,40.53192,-74.376397,Edison,Middlesex
+grocery_or_bodega,Glatt 27,"1177 Raritan Ave, Highland Park, NJ 08904",Highland Park,40.505747,-74.416233,Highland Park,Middlesex
+grocery_or_bodega,Park Deli,"80 Raritan Ave, Highland Park, NJ 08904",Highland Park,40.49794,-74.432857,Highland Park,Middlesex
+grocery_or_bodega,La Placita de Jamesburg,"24 W Railroad Ave, Jamesburg, NJ 08831",Jamesburg,40.348456,-74.436713,Jamesburg,Middlesex
+grocery_or_bodega,Whole Foods Market,"645 Middlesex Ave, Metuchen, NJ 08840",Metuchen,40.539814,-74.36595,Metuchen,Middlesex
+grocery_or_bodega,ACME Market,"125 Bound Brook Rd, Middlesex, NJ 08846",Middlesex Borough,40.586649,-74.477189,Middlesex Borough,Middlesex
+grocery_or_bodega,Route 28 Farmers Market,"716 Union Ave, Middlesex, NJ 08846",Middlesex Borough,40.577172,-74.505726,Middlesex Borough,Middlesex
+grocery_or_bodega,SuperFood Fresh Supermarket,"738 Union Ave, Middlesex, NJ 08846",Middlesex Borough,40.577936,-74.505297,Middlesex Borough,Middlesex
+grocery_or_bodega,ACME Market,"300 Ryders Ln, Milltown, NJ 08850",Milltown,40.445082,-74.424404,Milltown,Middlesex
+grocery_or_bodega,Target,"400 Ryders Ln, Milltown, NJ 08850",Milltown,40.441911,-74.426151,Milltown,Middlesex
+grocery_or_bodega,Stop and Shop,"1600 Perrineville Rd, Monroe, NJ 08831",Monroe,40.316123,-74.439842,Monroe,Middlesex
+grocery_or_bodega,Aldi,"6 Van Dyke Ave, New Brunswick, NJ 08901",New Brunswick,40.483553,-74.474937,New Brunswick,Middlesex
+grocery_or_bodega,Bravo Supermarkets,"275 George St, New Brunswick, NJ 08901",New Brunswick,40.491301,-74.442345,New Brunswick,Middlesex
+grocery_or_bodega,C Town Supermarket,"333 Suydam St, New Brunswick, NJ 08901",New Brunswick,40.492161,-74.452088,New Brunswick,Middlesex
+grocery_or_bodega,Caribe Grocery,"282 Delavan St, New Brunswick, NJ 08901",New Brunswick,40.487093,-74.453817,New Brunswick,Middlesex
+grocery_or_bodega,Cibao Grocery,"177 Throop Ave, New Brunswick, NJ 08901",New Brunswick,40.48306,-74.447143,New Brunswick,Middlesex
+grocery_or_bodega,Daisy's Food Market,"76 Remsen Ave, New Brunswick, NJ 08901",New Brunswick,40.487459,-74.444596,New Brunswick,Middlesex
+grocery_or_bodega,El Rancho Supermarket,"19 Georges Rd, New Brunswick, NJ 08901",New Brunswick,40.480737,-74.445552,New Brunswick,Middlesex
+grocery_or_bodega,El Rubio Grocery,"311 Somerset St, New Brunswick, NJ 08901",New Brunswick,40.492409,-74.457658,New Brunswick,Middlesex
+grocery_or_bodega,F&M Grocery,"12 Jersey Ave, New Brunswick, NJ 08901",New Brunswick,40.49152,-74.454228,New Brunswick,Middlesex
+grocery_or_bodega,Family Grocery,"39 Joyce Kilmer Ave #2441, New Brunswick, NJ 08901",New Brunswick,40.491529,-74.449199,New Brunswick,Middlesex
+grocery_or_bodega,Food Universe Marketplace,"20 Elizabeth St, New Brunswick, NJ 08901",New Brunswick,40.478285,-74.46099,New Brunswick,Middlesex
+grocery_or_bodega,Havana Grocery Store,"229 George St, New Brunswick, NJ 08901",New Brunswick,40.489616,-74.44136,New Brunswick,Middlesex
+grocery_or_bodega,International Supermarket,"188 Remsen Ave, New Brunswick, NJ 08901",New Brunswick,40.483585,-74.448622,New Brunswick,Middlesex
+grocery_or_bodega,JD Deli Grocery,"39 Louis St, New Brunswick, NJ 08901",New Brunswick,40.494004,-74.454437,New Brunswick,Middlesex
+grocery_or_bodega,Jaquez Minimarket,"222 French St, New Brunswick, NJ 08901",New Brunswick,40.490388,-74.458338,New Brunswick,Middlesex
+grocery_or_bodega,KM Mini Market,"280 Suydam St, New Brunswick, NJ 08901",New Brunswick,40.490359,-74.449995,New Brunswick,Middlesex
+grocery_or_bodega,L & F Deli and Grocery,"206 Hamilton St, New Brunswick, NJ 08901",New Brunswick,40.496906,-74.453967,New Brunswick,Middlesex
+grocery_or_bodega,La Hacienda Fruit and Grocery,"251 French St, New Brunswick, NJ 08901",New Brunswick,40.490111,-74.45967,New Brunswick,Middlesex
+grocery_or_bodega,La Oaxaquena Grocery,"183 French St, New Brunswick, NJ 08901",New Brunswick,40.491624,-74.455524,New Brunswick,Middlesex
+grocery_or_bodega,La Placita Mini Market,"148 French St, New Brunswick, NJ 08901",New Brunswick,40.492218,-74.453137,New Brunswick,Middlesex
+grocery_or_bodega,La Union Grocery,"35 Throop Ave, New Brunswick, NJ 08901",New Brunswick,40.487635,-74.442374,New Brunswick,Middlesex
+grocery_or_bodega,Latino Supermarket,"132 French St, New Brunswick, NJ 08901",New Brunswick,40.492628,-74.452373,New Brunswick,Middlesex
+grocery_or_bodega,Los Lopez Bodeguita,"285 Remsen Ave, New Brunswick, NJ 08901",New Brunswick,40.481466,-74.451474,New Brunswick,Middlesex
+grocery_or_bodega,Los Lopez Mini Market II,"210 French St, New Brunswick, NJ 08901",New Brunswick,40.490646,-74.457415,New Brunswick,Middlesex
+grocery_or_bodega,M&P Grocery and Deli,"908 Somerset St, New Brunswick, NJ 08901",New Brunswick,40.483645,-74.478746,New Brunswick,Middlesex
+grocery_or_bodega,Martinez Deli and Market,"80 Jersey Ave, New Brunswick, NJ 08901",New Brunswick,40.488881,-74.457068,New Brunswick,Middlesex
+grocery_or_bodega,N Juquila Mexican Deli and Grocery,"100 Lee Ave, New Brunswick, NJ 08901",New Brunswick,40.486571,-74.448231,New Brunswick,Middlesex
+grocery_or_bodega,New Brunswick Farmer's Market,"139 French St, New Brunswick, NJ 08901",New Brunswick,40.492677,-74.453202,New Brunswick,Middlesex
+grocery_or_bodega,New Brunswick Supermarket,"138 Remsen Ave, New Brunswick, NJ 08901",New Brunswick,40.485291,-74.446852,New Brunswick,Middlesex
+grocery_or_bodega,Primo Grocery,"201 Handy St, New Brunswick, NJ 08901",New Brunswick,40.487511,-74.447667,New Brunswick,Middlesex
+grocery_or_bodega,Quisqueya Meats and Grocery Store,"108 Remsen Ave, New Brunswick, NJ 08901",New Brunswick,40.486318,-74.445763,New Brunswick,Middlesex
+grocery_or_bodega,Rey's Mini Market,"284 Somerset St, New Brunswick, NJ 08901",New Brunswick,40.492792,-74.456064,New Brunswick,Middlesex
+grocery_or_bodega,Reyes Supermarket,"35A Elizabeth St, New Brunswick, NJ 08901",New Brunswick,40.479487,-74.461181,New Brunswick,Middlesex
+grocery_or_bodega,Sandford Mini Market,"218 Sandford St, New Brunswick, NJ 08901",New Brunswick,40.484773,-74.451484,New Brunswick,Middlesex
+grocery_or_bodega,Spanish Corner Deli,"59 Georges Rd, New Brunswick, NJ 08901",New Brunswick,40.478926,-74.446462,New Brunswick,Middlesex
+grocery_or_bodega,Super Fresco Market,"294 Lee Ave, New Brunswick, NJ 08901",New Brunswick,40.483028,-74.452391,New Brunswick,Middlesex
+grocery_or_bodega,Super Fresco Market and Grill,"60 Remsen Ave, New Brunswick, NJ 08901",New Brunswick,40.48805,-74.444081,New Brunswick,Middlesex
+grocery_or_bodega,BJ's Wholesale Club,"2451 Route 1 South, North Brunswick, NJ 08902",North Brunswick,40.440677,-74.506886,North Brunswick,Middlesex
+grocery_or_bodega,Brunswick African Market,"1523 Finnegans Ln, North Brunswick, NJ 08902",North Brunswick,40.440876,-74.529703,North Brunswick,Middlesex
+grocery_or_bodega,Brunswick Halal Meat and Grocery,"1000 Aaron Rd, North Brunswick, NJ 08902",North Brunswick,40.438741,-74.509084,North Brunswick,Middlesex
+grocery_or_bodega,Costco,"100 Grand Ave, North Brunswick, NJ 08902",North Brunswick,40.436532,-74.507322,North Brunswick,Middlesex
+grocery_or_bodega,Garden State Farm Market,"2545 Route 1 South, North Brunswick, NJ 08902",North Brunswick,40.438111,-74.508935,North Brunswick,Middlesex
+grocery_or_bodega,Lidl,"500 Milltown Rd, North Brunswick, NJ 08902",North Brunswick,40.464742,-74.45086,North Brunswick,Middlesex
+grocery_or_bodega,Maple Tree Farms Produce,"2708 Route 27, North Brunswick, NJ 08902",North Brunswick,40.445093,-74.525462,North Brunswick,Middlesex
+grocery_or_bodega,Patel Brothers,"2800 Route 27 #5, North Brunswick, NJ 08902",North Brunswick,40.443511,-74.527244,North Brunswick,Middlesex
+grocery_or_bodega,Patidar Supermarket,"1463 Finnegans Ln #10, North Brunswick, NJ 08902",North Brunswick,40.440167,-74.527878,North Brunswick,Middlesex
+grocery_or_bodega,ShopRite,"400 Renaissance Blvd, North Brunswick, NJ 08902",North Brunswick,40.433604,-74.489829,North Brunswick,Middlesex
+grocery_or_bodega,Target,"101 Grand Ave, North Brunswick, NJ 08902",North Brunswick,40.435356,-74.50421,North Brunswick,Middlesex
+grocery_or_bodega,Trader Joe's,"869 Route 1, North Brunswick, NJ 08902",North Brunswick,40.462871,-74.459024,North Brunswick,Middlesex
+grocery_or_bodega,Tropical Supermarket,"959 Livingston Ave, North Brunswick, NJ 08902",North Brunswick,40.470284,-74.470669,North Brunswick,Middlesex
+grocery_or_bodega,Walmart Supercenter,"979 Route 1 South, North Brunswick, NJ 08902",North Brunswick,40.462084,-74.466701,North Brunswick,Middlesex
+grocery_or_bodega,516 Farmers Market,"2561 County Rd 516, Old Bridge, NJ 08857",Old Bridge,40.403652,-74.325272,Old Bridge,Middlesex
+grocery_or_bodega,ACME Market,"3500 Route 9, Old Bridge, NJ 08857",Old Bridge,40.382652,-74.309502,Old Bridge,Middlesex
+grocery_or_bodega,Aldi,"1043 Route 9, Old Bridge, NJ 08857",Old Bridge,40.447972,-74.294928,Old Bridge,Middlesex
+grocery_or_bodega,BJ's Wholesale Club,"1007 Route 9, Old Bridge, NJ 08857",Old Bridge,40.451104,-74.29544,Old Bridge,Middlesex
+grocery_or_bodega,Bhavani Foods Farmer Market,"1050 Route 9, Parlin, NJ 08859",Sayreville,40.452728,-74.299796,Old Bridge,Middlesex
+grocery_or_bodega,ShopRite,"600 Schulmeister Rd, Old Bridge, NJ 08857",Old Bridge,40.412131,-74.304869,Old Bridge,Middlesex
+grocery_or_bodega,Target,"800 Schulmeister Rd, Old Bridge, NJ 08857",Old Bridge,40.420244,-74.309187,Old Bridge,Middlesex
+grocery_or_bodega,Walmart,"1126 Route 9, Old Bridge, NJ 08857",Old Bridge,40.447945,-74.300953,Old Bridge,Middlesex
+grocery_or_bodega,Walmart Supercenter,"2825 Route 18, Old Bridge, NJ 08857",Old Bridge,40.373739,-74.31925,Old Bridge,Middlesex
+grocery_or_bodega,Abreu Food Market,"144 Lewis St, Perth Amboy, NJ 08861",Perth Amboy,40.502096,-74.272149,Perth Amboy,Middlesex
+grocery_or_bodega,Antillana Superfood,"459 Amboy Ave, Perth Amboy, NJ 08861",Perth Amboy,40.517418,-74.275966,Perth Amboy,Middlesex
+grocery_or_bodega,Baez Meat Market and Grocery,"206 Hall Ave, Perth Amboy, NJ 08861",Perth Amboy,40.519731,-74.266543,Perth Amboy,Middlesex
+grocery_or_bodega,Big Pantry Food Store,"858 Amboy Ave, Perth Amboy, NJ 08861",Perth Amboy,40.528965,-74.274213,Perth Amboy,Middlesex
+grocery_or_bodega,Brothers Supermarket,"361 Market St, Perth Amboy, NJ 08861",Perth Amboy,40.509814,-74.279315,Perth Amboy,Middlesex
+grocery_or_bodega,C Town Supermarket,"272 Maple St, Perth Amboy, NJ 08861",Perth Amboy,40.508974,-74.272001,Perth Amboy,Middlesex
+grocery_or_bodega,Caba Grocery,"147 Brighton Ave, Perth Amboy, NJ 08861",Perth Amboy,40.504105,-74.27155,Perth Amboy,Middlesex
+grocery_or_bodega,Caribe Grocery,"465 State St, Perth Amboy, NJ 08861",Perth Amboy,40.51471,-74.265008,Perth Amboy,Middlesex
+grocery_or_bodega,Casa de Frutas,"177 Smith St, Perth Amboy, NJ 08861",Perth Amboy,40.509233,-74.270421,Perth Amboy,Middlesex
+grocery_or_bodega,Cortland Corner Grocery,"667 Cortlandt St, Perth Amboy, NJ 08861",Perth Amboy,40.521102,-74.266991,Perth Amboy,Middlesex
+grocery_or_bodega,Costanza Meat Market,"307 Smith St, Perth Amboy, NJ 08861",Perth Amboy,40.510639,-74.276149,Perth Amboy,Middlesex
+grocery_or_bodega,Costanza Mini Market,"703 State St, Perth Amboy, NJ 08861",Perth Amboy,40.521564,-74.263962,Perth Amboy,Middlesex
+grocery_or_bodega,Daisy's Food Store,"490 Amboy Ave, Perth Amboy, NJ 08861",Perth Amboy,40.518079,-74.275476,Perth Amboy,Middlesex
+grocery_or_bodega,Don Pancho Grocery,"285 Washington St, Perth Amboy, NJ 08861",Perth Amboy,40.515389,-74.272846,Perth Amboy,Middlesex
+grocery_or_bodega,Duran Food Store,"199 Washington St, Perth Amboy, NJ 08861",Perth Amboy,40.514314,-74.268858,Perth Amboy,Middlesex
+grocery_or_bodega,E&J Abreu Supermarket,"216 New Brunswick Ave, Perth Amboy, NJ 08861",Perth Amboy,40.511931,-74.26994,Perth Amboy,Middlesex
+grocery_or_bodega,EF Abreu Super Market and Deli,"621-625 Brace Ave, Perth Amboy, NJ 08861",Perth Amboy,40.5232,-74.285213,Perth Amboy,Middlesex
+grocery_or_bodega,El Tio Supermarket,"561 Amboy Ave, Perth Amboy, NJ 08861",Perth Amboy,40.519773,-74.275988,Perth Amboy,Middlesex
+grocery_or_bodega,Gallardo's Grocery,"444 Amboy Ave, Perth Amboy, NJ 08861",Perth Amboy,40.516841,-74.275379,Perth Amboy,Middlesex
+grocery_or_bodega,Gonzaga Grocery,"341 Prospect St, Perth Amboy, NJ 08861",Perth Amboy,40.512279,-74.275278,Perth Amboy,Middlesex
+grocery_or_bodega,Ideal Supermarket and Deli,"639 Catherine St, Perth Amboy, NJ 08861",Perth Amboy,40.520144,-74.268383,Perth Amboy,Middlesex
+grocery_or_bodega,James Supermarket,"465 New Brunswick Ave, Perth Amboy, NJ 08861",Perth Amboy,40.517291,-74.279361,Perth Amboy,Middlesex
+grocery_or_bodega,Jose Amboy Market,"349 Smith St, Perth Amboy, NJ 08861",Perth Amboy,40.511171,-74.27777,Perth Amboy,Middlesex
+grocery_or_bodega,Laris Deli,"164 Washington St, Perth Amboy, NJ 08861",Perth Amboy,40.514218,-74.267293,Perth Amboy,Middlesex
+grocery_or_bodega,Lee's Market,"77 Smith St, Perth Amboy, NJ 08861",Perth Amboy,40.507943,-74.26613,Perth Amboy,Middlesex
+grocery_or_bodega,Leonardo Grocery Store,"200 Sherman St, Perth Amboy, NJ 08861",Perth Amboy,40.508754,-74.281414,Perth Amboy,Middlesex
+grocery_or_bodega,Los Kenton Grocery,"725 State St, Perth Amboy, NJ 08861",Perth Amboy,40.523316,-74.263899,Perth Amboy,Middlesex
+grocery_or_bodega,Los Primos Grocery,"295 Hall Ave, Perth Amboy, NJ 08861",Perth Amboy,40.520307,-74.270839,Perth Amboy,Middlesex
+grocery_or_bodega,Market Deli and Grocery,"298 Market St, Perth Amboy, NJ 08861",Perth Amboy,40.509351,-74.276361,Perth Amboy,Middlesex
+grocery_or_bodega,Marmolejos Food Market,"528 State St, Perth Amboy, NJ 08861",Perth Amboy,40.516567,-74.263578,Perth Amboy,Middlesex
+grocery_or_bodega,Marmolejos Food Market and Deli,"360 Fayette St, Perth Amboy, NJ 08861",Perth Amboy,40.513398,-74.277413,Perth Amboy,Middlesex
+grocery_or_bodega,Marmolejos Grocery II,"159 Hall Ave, Perth Amboy, NJ 08861",Perth Amboy,40.519064,-74.264659,Perth Amboy,Middlesex
+grocery_or_bodega,Nelson Market,"145 Madison Ave, Perth Amboy, NJ 08861",Perth Amboy,40.504448,-74.272712,Perth Amboy,Middlesex
+grocery_or_bodega,Paulino Food Market,"436 Amboy Ave, Perth Amboy, NJ 08861",Perth Amboy,40.516531,-74.27533,Perth Amboy,Middlesex
+grocery_or_bodega,Perth Amboy Farm,"159 Smith St, Perth Amboy, NJ 08861",Perth Amboy,40.508832,-74.269589,Perth Amboy,Middlesex
+grocery_or_bodega,Point Seve Mini Market,"367 Division St, Perth Amboy, NJ 08861",Perth Amboy,40.511603,-74.268507,Perth Amboy,Middlesex
+grocery_or_bodega,Quisqueya Meat Market and Grocery,"249 Madison Ave, Perth Amboy, NJ 08861",Perth Amboy,40.507935,-74.271023,Perth Amboy,Middlesex
+grocery_or_bodega,San Ramon Grocery,"92 Washington St, Perth Amboy, NJ 08861",Perth Amboy,40.513358,-74.264195,Perth Amboy,Middlesex
+grocery_or_bodega,Santiago Supermarket,"432 State St, Perth Amboy, NJ 08861",Perth Amboy,40.51333,-74.265246,Perth Amboy,Middlesex
+grocery_or_bodega,Santo Domingo Grocery,"518 State St, Perth Amboy, NJ 08861",Perth Amboy,40.516276,-74.263836,Perth Amboy,Middlesex
+grocery_or_bodega,ShopRite,"365 Convery Blvd, Perth Amboy, NJ 08861",Perth Amboy,40.516843,-74.287024,Perth Amboy,Middlesex
+grocery_or_bodega,Sinai Fresh Market,"183 New Brunswick Ave, Perth Amboy, NJ 08861",Perth Amboy,40.511264,-74.269762,Perth Amboy,Middlesex
+grocery_or_bodega,Supremo Food Market,"270 King St, Perth Amboy, NJ 08861",Perth Amboy,40.507247,-74.266604,Perth Amboy,Middlesex
+grocery_or_bodega,Triple Joy Deli and Grocers,"317 Hall Ave, Perth Amboy, NJ 08861",Perth Amboy,40.520452,-74.271851,Perth Amboy,Middlesex
+grocery_or_bodega,Tropical Supermarket,"442 Smith St, Perth Amboy, NJ 08861",Perth Amboy,40.512693,-74.281797,Perth Amboy,Middlesex
+grocery_or_bodega,Tu Marketa,"380 State St, Perth Amboy, NJ 08861",Perth Amboy,40.511317,-74.266087,Perth Amboy,Middlesex
+grocery_or_bodega,Valera and Diaz,"197 Madison Ave, Perth Amboy, NJ 08861",Perth Amboy,40.50609,-74.271909,Perth Amboy,Middlesex
+grocery_or_bodega,Aldi,"1321 Centennial Ave, Piscataway, NJ 08854",Piscataway,40.552231,-74.438852,Piscataway,Middlesex
+grocery_or_bodega,Asian Food Market,"1339 Centennial Ave, Piscataway, NJ 08854",Piscataway,40.553643,-74.438172,Piscataway,Middlesex
+grocery_or_bodega,Four Seasons Thai Cuisine and Oriental Grocery,"1353 Stelton Rd, Piscataway, NJ 08854",Piscataway,40.539847,-74.422249,Piscataway,Middlesex
+grocery_or_bodega,John and Joan's Road Stand,"285 Stelton Rd, Piscataway, NJ 08854",Piscataway,40.565721,-74.455215,Piscataway,Middlesex
+grocery_or_bodega,Meat City Market,"1334 W 7th St, Piscataway, NJ 08854",Piscataway,40.596256,-74.438758,Piscataway,Middlesex
+grocery_or_bodega,ShopRite,"1306 Centennial Ave, Piscataway, NJ 08854",Piscataway,40.551616,-74.442731,Piscataway,Middlesex
+grocery_or_bodega,Stop and Shop,"581 Stelton Rd, Piscataway, NJ 08854",Piscataway,40.560937,-74.439617,Piscataway,Middlesex
+grocery_or_bodega,Subzi Mandi Cash and Carry,"1347 Stelton Rd, Piscataway, NJ 08854",Piscataway,40.540269,-74.4224,Piscataway,Middlesex
+grocery_or_bodega,Supreme Grocery and Halal Meat,"1412 Stelton Rd, Piscataway, NJ 08854",Piscataway,40.538151,-74.422372,Piscataway,Middlesex
+grocery_or_bodega,Walmart,"1303 Centennial Ave, Piscataway, NJ 08854",Piscataway,40.554637,-74.441262,Piscataway,Middlesex
+grocery_or_bodega,Asian Food Market,"10 Schalks Crossing Rd, Plainsboro, NJ 08536",Plainsboro,40.336574,-74.594135,Plainsboro,Middlesex
+grocery_or_bodega,Big Bazaar,"660 Plainsboro Rd, Plainsboro, NJ 08536",Plainsboro,40.327763,-74.577141,Plainsboro,Middlesex
+grocery_or_bodega,Patel Brothers,"989 Minimall Dr, Parlin, NJ 08859",Sayreville,40.455169,-74.295635,Sayreville,Middlesex
+grocery_or_bodega,Route 9 Farmers Market,"960 Route 9, South Amboy, NJ 08879",South Amboy,40.463572,-74.297559,Sayreville,Middlesex
+grocery_or_bodega,Shilleh Halal Meat and Grocery,"520 Ernston Rd, Parlin, NJ 08859",Sayreville,40.453323,-74.293628,Sayreville,Middlesex
+grocery_or_bodega,ShopRite,"2909 Washington Rd, Parlin, NJ 08859",Sayreville,40.467491,-74.313084,Sayreville,Middlesex
+grocery_or_bodega,A&C Farmers Market,"3562 Route 27, Kendall Park, NJ 08824",South Brunswick,40.420987,-74.576853,South Brunswick,Middlesex
+grocery_or_bodega,Aldi,"4180 Route 1, Monmouth Junction, NJ 08852",South Brunswick,40.382415,-74.573797,South Brunswick,Middlesex
+grocery_or_bodega,Bereket Market Place,"3790 Route 1, Monmouth Junction, NJ 08852",South Brunswick,40.422109,-74.526717,South Brunswick,Middlesex
+grocery_or_bodega,Janatha Bazaar,"3550 Route 27, Kendall Park, NJ 08824",South Brunswick,40.422211,-74.574637,South Brunswick,Middlesex
+grocery_or_bodega,ShopRite,"4154 Route 1, Monmouth Junction, NJ 08852",South Brunswick,40.384933,-74.57144,South Brunswick,Middlesex
+grocery_or_bodega,Supreme Halal Meat and Grocery,"3076 Route 27, Kendall Park, NJ 08824",South Brunswick,40.437942,-74.536252,South Brunswick,Middlesex
+grocery_or_bodega,Target,"4196 Route 1, Monmouth Junction, NJ 08852",South Brunswick,40.380988,-74.57596,South Brunswick,Middlesex
+grocery_or_bodega,Aldi,"907 Oak Tree Ave, Suite D, South Plainfield, NJ 07080",South Plainfield,40.578691,-74.389635,South Plainfield,Middlesex
+grocery_or_bodega,Caribbean Market,"409 Hamilton Blvd, South Plainfield, NJ 07080",South Plainfield,40.576132,-74.414356,South Plainfield,Middlesex
+grocery_or_bodega,Green Olive Market,"214 Front St, South Plainfield, NJ 07080",South Plainfield,40.57856,-74.411168,South Plainfield,Middlesex
+grocery_or_bodega,ShopRite,"3600 Park Ave, South Plainfield, NJ 07080",South Plainfield,40.575381,-74.391278,South Plainfield,Middlesex
+grocery_or_bodega,Target,"5000 Hadley Center Dr, South Plainfield, NJ 07080",South Plainfield,40.548249,-74.426472,South Plainfield,Middlesex
+grocery_or_bodega,Cavaco Supermarket,"2 Ferry St, South River, NJ 08882",South River,40.450237,-74.378119,South River,Middlesex
+grocery_or_bodega,New City Fresh Market,"48 Main St, South River, NJ 08882",South River,40.45125,-74.380381,South River,Middlesex
+grocery_or_bodega,Tropical Supermarket,"62 Main St, South River, NJ 08882",South River,40.450622,-74.381147,South River,Middlesex
+grocery_or_bodega,ShopRite,"380 Summerhill Rd, Spotswood, NJ 08884",Spotswood,40.407341,-74.385413,Spotswood,Middlesex
+grocery_or_bodega,Al Madina Halal Meat and Grocery,"1202 St. Georges Ave, Colonia, NJ 07067",Woodbridge,40.57979,-74.2944,Woodbridge,Middlesex
+grocery_or_bodega,Aldi,"450 King George's Rd, Woodbridge, NJ 07095",Woodbridge,40.535699,-74.298425,Woodbridge,Middlesex
+grocery_or_bodega,Patel Brothers,"1357 Oak Tree Rd, Iselin, NJ 08830",Woodbridge,40.573671,-74.325039,Woodbridge,Middlesex
+grocery_or_bodega,Patel Brothers,"1555 Oak Tree Rd, Iselin, NJ 08830",Woodbridge,40.572761,-74.33335,Woodbridge,Middlesex
+grocery_or_bodega,Shalimar Halal Meat and Grocery,"41 Middlesex Ave, Iselin, NJ 08830",Woodbridge,40.573328,-74.324156,Woodbridge,Middlesex
+grocery_or_bodega,ShopRite,"877 St. Georges Ave, Woodbridge, NJ 07095",Woodbridge,40.567931,-74.293242,Woodbridge,Middlesex
+grocery_or_bodega,Subzi Mandi Cash and Carry,"1518 Oak Tree Rd, Iselin, NJ 08830",Woodbridge,40.573837,-74.331347,Woodbridge,Middlesex
+grocery_or_bodega,Super Foodtown,"510 Inman Ave, Colonia, NJ 07067",Woodbridge,40.599714,-74.32488,Woodbridge,Middlesex
+grocery_or_bodega,SuperFresh,"101 New Brunswick Ave, Hopelawn, NJ 08861",Woodbridge,40.522874,-74.296573,Woodbridge,Middlesex
+grocery_or_bodega,Walmart,"360 Route 9, Woodbridge, NJ 07095",Woodbridge,40.536016,-74.293516,Woodbridge,Middlesex
+grocery_or_bodega,Wegmans,"15 Woodbridge Center Dr, Woodbridge, NJ 07095",Woodbridge,40.548152,-74.296583,Woodbridge,Middlesex
+library,Carteret Public Library,100 Cooke Ave,Carteret borough,40.578802,-74.219279,Carteret,Middlesex
+library,Cranbury Public Library,30 N Main St,Cranbury township,40.311799,-74.51548,Cranbury,Middlesex
+library,Dunellen Public Library,100 New Market Rd,Dunellen borough,40.590769,-74.461829,Dunellen,Middlesex
+library,East Brunswick Public Library,Civic Center Drive,East Brunswick township,40.416229,-74.420512,East Brunswick,Middlesex
+library,Edison Public Library: Clara Barton Branch,141 Hoover Ave,Edison township,40.534168,-74.331395,Edison,Middlesex
+library,Edison Public Library: Main Branch,340 Plainfield Ave,Edison township,40.517489,-74.408004,Edison,Middlesex
+library,Edison Public Library: North Edison Branch,777 Grove Ave,Edison township,40.575703,-74.358951,Edison,Middlesex
+library,Highland Park Public Library,31 N 5th Ave,Highland Park borough,40.501661,-74.424404,Highland Park,Middlesex
+library,Jamesburg Public Library,229 Gatzmer Ave,Jamesburg borough,40.352784,-74.442034,Jamesburg,Middlesex
+library,Metuchen Borough Public Library,480 Middlesex Ave,Metuchen borough,40.544431,-74.361663,Metuchen,Middlesex
+library,Middlesex Public Library,1300 Mountain Ave,Middlesex borough,40.579446,-74.49977,Middlesex Borough,Middlesex
+library,Milltown Public Library,20 W Church St,Milltown borough,40.451666,-74.439719,Milltown,Middlesex
+library,Monroe Township Library,4 Municipal Plaza,Monroe township,40.327094,-74.442967,Monroe,Middlesex
+library,Archibald S. Alexander Library,169 College Ave,New Brunswick,40.504221,-74.450969,New Brunswick,Middlesex
+library,Mabel Smith Douglass Library,8 Chapel Dr,New Brunswick,40.485412,-74.436727,New Brunswick,Middlesex
+library,New Brunswick Free Public Library,60 Livingston Ave,New Brunswick,40.491314,-74.445549,New Brunswick,Middlesex
+library,North Brunswick Public Library,880 Hermann Rd,North Brunswick township,40.468125,-74.464124,North Brunswick,Middlesex
+library,Old Bridge Public Library,1 Old Bridge Plaza,Old Bridge township,40.404516,-74.297979,Old Bridge,Middlesex
+library,Perth Amboy Public Library,196 Jefferson St,Perth Amboy,40.510526,-74.270691,Perth Amboy,Middlesex
+library,James Dickson Carr Library,75 Avenue E,Piscataway township,40.521952,-74.439465,Piscataway,Middlesex
+library,John F. Kennedy Library,500 Hoes Ln,Piscataway township,40.536708,-74.471378,Piscataway,Middlesex
+library,Westergard Library,20 Murray Ave,Piscataway Township,40.56854,-74.457439,Piscataway,Middlesex
+library,Plainsboro Public Library,9 Van Doren St,Plainsboro township,40.334884,-74.590984,Plainsboro,Middlesex
+library,Sayreville Free Public Library,1050 Washington Rd,Sayreville borough,40.46255,-74.325585,Sayreville,Middlesex
+library,Sadie Pope Dowdell Public Library,100 Governor Harold G. Hoffman Plaza,South Amboy,40.481705,-74.274411,South Amboy,Middlesex
+library,South Brunswick Public Library,110 Kingston Ln,South Brunswick township,40.383802,-74.532634,South Brunswick,Middlesex
+library,South Plainfield Public Library,2484 Plainfield Ave,South Plainfield borough,40.584292,-74.415924,South Plainfield,Middlesex
+library,South River Library,55 Appleby Ave,South River borough,40.434433,-74.377113,South River,Middlesex
+library,Spotswood Library,548 Main St,Spotswood borough,40.391853,-74.39135,Spotswood,Middlesex
+library,Fords Branch Library,211 Ford Ave,Woodbridge township,40.537223,-74.317792,Woodbridge,Middlesex
+library,Henry Inman Branch Library,607 Inman Ave,Woodbridge township,40.598151,-74.328196,Woodbridge,Middlesex
+library,Iselin Branch Library,1081 Green St,Woodbridge township,40.57111,-74.31372,Woodbridge,Middlesex
+library,Main Library,1 George Frederick Plaza,Woodbridge township,40.566981,-74.288061,Woodbridge,Middlesex
+municipal_hall,Carteret Borough Hall,61 Cooke Ave,Carteret,40.578951,-74.219904,Carteret,Middlesex
+municipal_hall,Cranbury Township Town Hall,23-A North Main St,Cranbury,40.312172,-74.518175,Cranbury,Middlesex
+municipal_hall,Dunellen Municipal Building,355 North Ave,Dunellen,40.590943,-74.464383,Dunellen,Middlesex
+municipal_hall,East Brunswick Municipal Building,1 Jean Walling Civic Center Dr,East Brunswick,40.417716,-74.419356,East Brunswick,Middlesex
+municipal_hall,Edison Municipal Building,100 Municipal Blvd,Edison,40.527489,-74.393772,Edison,Middlesex
+municipal_hall,Helmetta Borough Hall,51 Main St,Helmetta,40.378716,-74.418169,Helmetta,Middlesex
+municipal_hall,Highland Park Municipal Building,221 South 5th Ave,Highland Park,40.497681,-74.42211,Highland Park,Middlesex
+municipal_hall,Jamesburg Borough Hall,131 Perrineville Rd,Jamesburg,40.345496,-74.439122,Jamesburg,Middlesex
+municipal_hall,Metuchen Municipal Complex,500 Main St,Metuchen,40.544335,-74.362375,Metuchen,Middlesex
+municipal_hall,Middlesex Municipal Court,1200 Mountain Ave,Middlesex,40.578582,-74.499496,Middlesex Borough,Middlesex
+municipal_hall,Borough of Milltown Hall,39 Washington Ave,Milltown,40.45288,-74.435513,Milltown,Middlesex
+municipal_hall,Monroe Township Municipal,1 Municipal Plaza,Monroe Township,40.327414,-74.439271,Monroe,Middlesex
+municipal_hall,New Brunswick City Hall,78 Bayard St,New Brunswick,40.494074,-74.445615,New Brunswick,Middlesex
+municipal_hall,North Brunswick Township,710 Hermann Rd,North Brunswick,40.466918,-74.4579,North Brunswick,Middlesex
+municipal_hall,Old Bridge Township Municipal Complex,1 Old Bridge Plaza,Old Bridge,40.404605,-74.296625,Old Bridge,Middlesex
+municipal_hall,Perth Amboy City Hall,260 High St,Perth Amboy,40.50638,-74.265341,Perth Amboy,Middlesex
+municipal_hall,Piscataway Municipal Complex,455 Hoes Ln,Piscataway,40.539339,-74.470641,Piscataway,Middlesex
+municipal_hall,Plainsboro Municipal Building,641 Plainsboro Rd,Plainsboro,40.33368,-74.586837,Plainsboro,Middlesex
+municipal_hall,Sayreville Municipal Building,167 Main St,Sayreville,40.463886,-74.361986,Sayreville,Middlesex
+municipal_hall,South Amboy City Hall,140 No. Broadway,South Amboy,40.484664,-74.281308,South Amboy,Middlesex
+municipal_hall,South Brunswick Municipal Building,540 Ridge Rd,Monmouth Junction,40.383144,-74.533797,South Brunswick,Middlesex
+municipal_hall,South Plainfield Municipal Court,2480 Plainfield Ave,South Plainfield,40.584248,-74.41638,South Plainfield,Middlesex
+municipal_hall,Borough Of South River Municipal Building,48 Washington St,South River,40.449505,-74.38119,South River,Middlesex
+municipal_hall,Spotswood Municipal Building,77 Summerhill Rd,Spotswood,40.39896,-74.387097,Spotswood,Middlesex
+municipal_hall,Woodbridge Township Municipal Building,1 Main St,Woodbridge,40.555163,-74.2761,Woodbridge,Middlesex
+senior_center,Carteret Thomas J. Deverin Community Center,100 Cooke Ave,Carteret,40.578802,-74.219279,Carteret,Middlesex
+senior_center,Cranbury Senior Community Center,23A N Main St,Cranbury,40.311642,-74.516048,Cranbury,Middlesex
+senior_center,Dunellen Senior Center,200 Orange St,Dunellen,40.58999,-74.458303,Dunellen,Middlesex
+senior_center,East Brunswick Senior Center Department on Aging,3 Jean Walling Civic Center Dr,East Brunswick,40.416762,-74.41989,East Brunswick,Middlesex
+senior_center,Edison Senior Center,2963 Woodbridge Ave,Edison,40.516958,-74.351574,Edison,Middlesex
+senior_center,Highland Park Senior Recreational Center/Office on Aging,220 S Sixth Ave,Highland Park,40.497802,-74.422024,Highland Park,Middlesex
+senior_center,Jamesburg Senior Center,139 Stevens Ave,Jamesburg,40.353963,-74.439196,Jamesburg,Middlesex
+senior_center,Metuchen Senior Center,15 Center St,Metuchen,40.541248,-74.364663,Metuchen,Middlesex
+senior_center,Middlesex Recreation & Senior Center,1400 Mountain Ave,Middlesex,40.579907,-74.500558,Middlesex Borough,Middlesex
+senior_center,Milltown Senior Center/Office on Aging,60 Violet Terrace,Milltown,40.449671,-74.431078,Milltown,Middlesex
+senior_center,Monroe Senior Center/Office on Aging,12 Halsy Reed Rd,Monroe,40.287744,-74.474143,Monroe,Middlesex
+senior_center,New Brunswick Senior Center/Office on Aging,81 Huntington St,New Brunswick,40.503302,-74.457532,New Brunswick,Middlesex
+senior_center,North Brunswick Senior Center,15 Linwood Pl,North Brunswick,40.471046,-74.460112,North Brunswick,Middlesex
+senior_center,Perth Amboy Alexander F. Jankowski Community Center,1 Olive St,Perth Amboy,40.509166,-74.27864,Perth Amboy,Middlesex
+senior_center,Piscataway Senior Center/Office on Aging,700 Buena Vista Ave,Piscataway,40.53531,-74.473003,Piscataway,Middlesex
+senior_center,Plainsboro Department of Rrecreation & Community Services,641 Plainsboro Rd,Plainsboro,40.333375,-74.586449,Plainsboro,Middlesex
+senior_center,Sayreville Senior Center/Office on Aging,423 Main St,Sayreville,40.471473,-74.350959,Sayreville,Middlesex
+senior_center,South Amboy Senior Center/Office on Aging,108 S Stevens Ave,South Amboy,40.481383,-74.283018,South Amboy,Middlesex
+senior_center,South Brunswick Senior Center/Office on Aging,540 Ridge Rd,Monmouth Junction,40.382858,-74.534645,South Brunswick,Middlesex
+senior_center,South Plainfield Senior Citizen Center/Office on Aging,90 Maple Ave,South Plainfield,40.582022,-74.414352,South Plainfield,Middlesex
+senior_center,South River Senior Center/Office on Aging,55 Reid St,South River,40.453237,-74.382922,South River,Middlesex
+senior_center,Spotswood Office on Aging,1 Arlington Ave,Spotswood,40.398151,-74.405614,Spotswood,Middlesex
+senior_center,Evergreen Senior Center,400 Inman Ave,Colonia,40.599518,-74.319686,Woodbridge,Middlesex
+senior_center,Five Branches Senior Center,1 Brown Ave,Iselin,40.563343,-74.30318,Woodbridge,Middlesex
+senior_center,Maple Tree Senior Center,109 Morrisey Ave,Avenel,40.58346,-74.26538,Woodbridge,Middlesex
+senior_center,Oak Tree Senior Center,571 Lincoln Hwy,Iselin,40.57628,-74.317095,Woodbridge,Middlesex
+senior_center,Sycamore Senior Center,290 Old Rd,Port Reading,40.562387,-74.257783,Woodbridge,Middlesex
+senior_center,Woodbridge Division of Aging,400 Inman Ave,Colonia,40.599518,-74.319686,Woodbridge,Middlesex
+senior_meal_site,Thomas J. Deverin Community Center,100 Cooke Ave,Carteret,40.57897,-74.219129,Carteret,Middlesex
+senior_meal_site,Edison Senior Center,2963 Woodbridge Ave,Edison,40.516946,-74.351573,Edison,Middlesex
+senior_meal_site,Old Bridge Senior Center,1 Old Bridge Plaza,Old Bridge,40.407462,-74.294876,Old Bridge,Middlesex
+senior_meal_site,Alexander J. Jankowski Community Center,1 Olive St,Perth Amboy,40.509162,-74.278638,Perth Amboy,Middlesex
+senior_meal_site,Piscataway Senior Center,700 Buena Vista Ave,Piscataway,40.53531,-74.473003,Piscataway,Middlesex
+senior_meal_site,Sayreville Senior Center,423 Main St,Sayreville,40.471441,-74.351054,Sayreville,Middlesex
+senior_meal_site,South Brunswick Senior Center,540 Ridge Rd,South Brunswick,40.383627,-74.536015,South Brunswick,Middlesex
+senior_meal_site,South Plainfield Senior Center,90 Maple Ave,South Plainfield,40.582004,-74.414356,South Plainfield,Middlesex
+supermarket,ShopRite,"801 Roosevelt Ave, Carteret, NJ 07008",Carteret,40.588428,-74.227615,Carteret,Middlesex
+supermarket,Tropical Supermarket,"446 North Ave, Dunellen, NJ 08812",Dunellen,40.589675,-74.467108,Dunellen,Middlesex
+supermarket,Aldi,"50 Racetrack Rd, East Brunswick, NJ 08816",East Brunswick,40.429265,-74.385803,East Brunswick,Middlesex
+supermarket,Costco,"100 Grand Ave, North Brunswick, NJ 08902",North Brunswick,40.441175,-74.396046,East Brunswick,Middlesex
+supermarket,Route 18 Farmers Market,"253 Route 18, East Brunswick, NJ 08816",East Brunswick,40.461827,-74.405427,East Brunswick,Middlesex
+supermarket,ShopRite,"14-22 W Prospect St, East Brunswick, NJ 08816",East Brunswick,40.456077,-74.400403,East Brunswick,Middlesex
+supermarket,Stop & Shop,"647 Route 18, East Brunswick, NJ 08816",East Brunswick,40.434277,-74.392396,East Brunswick,Middlesex
+supermarket,Walmart Superstore,"290 Route 18, East Brunswick, NJ 08816",East Brunswick,40.458434,-74.399317,East Brunswick,Middlesex
+supermarket,99 Ranch Market,"561 Route 1, Edison, NJ 08817",Edison,40.507009,-74.393904,Edison,Middlesex
+supermarket,Aldi,"2140 Route 27, Edison, NJ 08817",Edison,40.528193,-74.384458,Edison,Middlesex
+supermarket,BJ's Wholesale,"1000 Route 1, Edison, NJ 08817",Edison,40.520715,-74.364342,Edison,Middlesex
+supermarket,Costco,"205 Vineyard Rd, Edison, NJ 08817",Edison,40.530308,-74.375729,Edison,Middlesex
+supermarket,H Mart,"1761 Route 27, Edison, NJ 08817",Edison,40.512648,-74.406153,Edison,Middlesex
+supermarket,India Grocers,"1665 Oak Tree Rd, Edison, NJ 08820",Edison,40.572884,-74.340824,Edison,Middlesex
+supermarket,Kam Man Food,"511 Old Post Rd, Edison, NJ 08817",Edison,40.515033,-74.377668,Edison,Middlesex
+supermarket,Sam's Club,"883 Route 1, Edison, NJ 08817",Edison,40.51526,-74.374986,Edison,Middlesex
+supermarket,ShopRite,"775 Route 1, Edison, NJ 08817",Edison,40.511725,-74.38372,Edison,Middlesex
+supermarket,Stop & Shop,"1049 Route 1 South, Edison, NJ 08837",Edison,40.522269,-74.36298,Edison,Middlesex
+supermarket,Stop & Shop,"1083 Inman Ave, Edison, NJ 08820",Edison,40.59699,-74.362544,Edison,Middlesex
+supermarket,Target,"100 Parsonage Rd, Edison, NJ 08837",Edison,40.552157,-74.33261,Edison,Middlesex
+supermarket,Walmart,"2220 Route 27, Edison, NJ 08817",Edison,40.531374,-74.379756,Edison,Middlesex
+supermarket,Metuchen Food Market,"238 Central Ave, Metuchen, NJ 08840",Metuchen,40.545979,-74.370142,Metuchen,Middlesex
+supermarket,Whole Foods Market,"645 Middlesex Ave, Metuchen, NJ 08840",Metuchen,40.540734,-74.366764,Metuchen,Middlesex
+supermarket,ACME Markets,"125 Bound Brook Rd, Middlesex, NJ 08846",Middlesex Borough,40.586037,-74.476288,Middlesex Borough,Middlesex
+supermarket,Route 28 Farmers Market,"716 Union Ave, Middlesex, NJ 08846",Middlesex Borough,40.577438,-74.506951,Middlesex Borough,Middlesex
+supermarket,SuperFood Fresh Supermarket,"738 Union Ave, Middlesex, NJ 08846",Middlesex Borough,40.577633,-74.506772,Middlesex Borough,Middlesex
+supermarket,ACME Market,"300 Ryders Ln, Milltown, NJ 08850",Milltown,40.444723,-74.424479,Milltown,Middlesex
+supermarket,Target,"400 Ryders Ln, Milltown, NJ 08850",Milltown,40.441587,-74.425593,Milltown,Middlesex
+supermarket,Stop & Shop,"1600 Perrineville Rd, Monroe, NJ 08831",Monroe,40.316394,-74.439439,Monroe,Middlesex
+supermarket,Aldi,"6 Van Dyke Ave, New Brunswick, NJ 08901",New Brunswick,40.483759,-74.475273,New Brunswick,Middlesex
+supermarket,Bravo Supermarkets,"275 George St, New Brunswick, NJ 08901",New Brunswick,40.49139,-74.442663,New Brunswick,Middlesex
+supermarket,C Town Supermarket,"333 Suydam St, New Brunswick, NJ 08901",New Brunswick,40.492169,-74.452085,New Brunswick,Middlesex
+supermarket,Foodtown,"20 Elizabeth St, New Brunswick, NJ 08901",New Brunswick,40.478454,-74.461173,New Brunswick,Middlesex
+supermarket,Latino Supermarket,"132 French St, New Brunswick, NJ 08901",New Brunswick,40.492615,-74.452357,New Brunswick,Middlesex
+supermarket,Super Fresco Market,"294 Lee Ave, New Brunswick, NJ 08901",New Brunswick,40.480752,-74.454564,New Brunswick,Middlesex
+supermarket,BJ's Wholesale Club,"2451 Route 1 South, North Brunswick, NJ 08902",North Brunswick,40.439363,-74.506753,North Brunswick,Middlesex
+supermarket,Garden State Farm Market,"2545 Route 1 South, North Brunswick, NJ 08902",North Brunswick,40.438622,-74.507657,North Brunswick,Middlesex
+supermarket,ShopRite,"400 Renaissance Blvd, North Brunswick, NJ 08902",North Brunswick,40.434338,-74.489358,North Brunswick,Middlesex
+supermarket,ShopRite,"4154 Route 1, Monmouth Junction, NJ 08852",South Brunswick,40.434841,-74.512241,North Brunswick,Middlesex
+supermarket,Target,"101 Grand Ave, North Brunswick, NJ 08902",North Brunswick,40.435846,-74.5041,North Brunswick,Middlesex
+supermarket,Target,"4196 Route 1, Monmouth Junction, NJ 08852",South Brunswick,40.434832,-74.512252,North Brunswick,Middlesex
+supermarket,Trader Joe's,"869 Route 1, North Brunswick, NJ 08902",North Brunswick,40.460093,-74.465272,North Brunswick,Middlesex
+supermarket,Tropical Supermarket,"959 Livingston Ave, North Brunswick, NJ 08902",North Brunswick,40.469056,-74.47045,North Brunswick,Middlesex
+supermarket,Walmart Supercenter,"979 Route 1 South, North Brunswick, NJ 08902",North Brunswick,40.460082,-74.465291,North Brunswick,Middlesex
+supermarket,516 Farmers Market,"2561 County Rd 516, Old Bridge, NJ 08857",Old Bridge,40.40162,-74.305925,Old Bridge,Middlesex
+supermarket,ACME Market,"3500 Route 9, Old Bridge, NJ 08857",Old Bridge,40.382863,-74.309325,Old Bridge,Middlesex
+supermarket,Adli,"1043 Route 9, Old Bridge, NJ 08857",Old Bridge,40.454221,-74.296854,Old Bridge,Middlesex
+supermarket,BJ's Wholesale Club,"1007 Route 9, Old Bridge, NJ 08857",Old Bridge,40.451211,-74.296143,Old Bridge,Middlesex
+supermarket,Garden Farms Produce,"3105 Route 9, Old Bridge, NJ 08857",Old Bridge,40.38388,-74.308088,Old Bridge,Middlesex
+supermarket,ShopRite,"2239 Route 9, Old Bridge, NJ 08857",Old Bridge,40.424155,-74.303684,Old Bridge,Middlesex
+supermarket,Walmart,"1126 Route 9, Old Bridge, NJ 08857",Old Bridge,40.453661,-74.297317,Old Bridge,Middlesex
+supermarket,Walmart Supercenter,"2825 Route 18, Old Bridge, NJ 08857",Old Bridge,40.373626,-74.318464,Old Bridge,Middlesex
+supermarket,BJ Abreu Supermarket,"216 New Brunswick Ave, Perth Amboy, NJ 08861",Perth Amboy,40.511937,-74.269946,Perth Amboy,Middlesex
+supermarket,C Town Supermarket,"272 Maple St, Perth Amboy, NJ 08861",Perth Amboy,40.508857,-74.272349,Perth Amboy,Middlesex
+supermarket,ShopRite,"365 Convery Blvd, Perth Amboy, NJ 08861",Perth Amboy,40.516822,-74.286724,Perth Amboy,Middlesex
+supermarket,Tropical Supermarket,"442 Smith St, Perth Amboy, NJ 08861",Perth Amboy,40.5127,-74.281768,Perth Amboy,Middlesex
+supermarket,Aldi,"1321 Centennial Ave, Piscataway, NJ 08854",Piscataway,40.552381,-74.454331,Piscataway,Middlesex
+supermarket,Asian Food Market,"1339 Centennial Ave, Piscataway, NJ 08854",Piscataway,40.552356,-74.454217,Piscataway,Middlesex
+supermarket,ShopRite,"1306 Centennial Ave, Piscataway, NJ 08854",Piscataway,40.552395,-74.454424,Piscataway,Middlesex
+supermarket,Stop and Shop,"581 Stelton Rd, Piscataway, NJ 08854",Piscataway,40.560624,-74.439558,Piscataway,Middlesex
+supermarket,Walmart,"1303 Centennial Ave, Piscataway, NJ 08854",Piscataway,40.553005,-74.437641,Piscataway,Middlesex
+supermarket,Asian Food Market,"10 Schalks Crossing Rd, Plainsboro, NJ 08536",Plainsboro,40.336553,-74.595434,Plainsboro,Middlesex
+supermarket,Route 9 Farmers Market,"960 Route 9, South Amboy, NJ 08879",South Amboy,40.46087,-74.2957,Sayreville,Middlesex
+supermarket,ShopRite,"2909 Washington Rd, Parlin, NJ 08859",Sayreville,40.464932,-74.313561,Sayreville,Middlesex
+supermarket,Route 27 Farmers Market,"3562 Route 27, Kendall Park, NJ 08824",South Brunswick,40.424553,-74.569108,South Brunswick,Middlesex
+supermarket,Aldi,"1620 Park Ave, South Plainfield, NJ 07080",South Plainfield,40.59875,-74.401645,South Plainfield,Middlesex
+supermarket,Green Olive Market,"214 Front St, South Plainfield, NJ 07080",South Plainfield,40.57849,-74.411239,South Plainfield,Middlesex
+supermarket,ShopRite,"3600 Park Ave, South Plainfield, NJ 07080",South Plainfield,40.575474,-74.38938,South Plainfield,Middlesex
+supermarket,Target,"5000 Hadley Center Dr, South Plainfield, NJ 07080",South Plainfield,40.548221,-74.426493,South Plainfield,Middlesex
+supermarket,ShopRite,"380 Summerhill Rd, Spotswood, NJ 08884",Spotswood,40.406915,-74.386009,Spotswood,Middlesex
+supermarket,Aldi,"450 King George's Rd, Woodbridge, NJ 07095",Woodbridge,40.535672,-74.298349,Woodbridge,Middlesex
+supermarket,ShopRite,"877 St. Georges Ave, Woodbridge, NJ 07095",Woodbridge,40.571459,-74.292599,Woodbridge,Middlesex
+supermarket,Super Foodtown,"510 Inman Ave, Colonia, NJ 07067",Woodbridge,40.599536,-74.325004,Woodbridge,Middlesex
+supermarket,Walmart,"360 Route 9, Woodbridge, NJ 07095",Woodbridge,40.538093,-74.295163,Woodbridge,Middlesex

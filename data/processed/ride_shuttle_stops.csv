@@ -1,0 +1,19 @@
+route,stop_name,lat,lon,county_label,weekday_stops,first_time,last_time,route_name,municipality,county
+M1,Somerset St. and George St.,40.498199,-74.444962,New Brunswick,10,6:55 am,4:50 pm,New Brunswick Train Station - Jamesburg / Exit 8A,New Brunswick,Middlesex
+M1,Livingston Ave. and New St.,40.492455,-74.444952,New Brunswick,10,7:00 am,4:45 pm,New Brunswick Train Station - Jamesburg / Exit 8A,New Brunswick,Middlesex
+M1,Brunswick Shopping Center,40.465104,-74.452231,North Brunswick,8,8:33 am,3:23 pm,New Brunswick Train Station - Jamesburg / Exit 8A,North Brunswick,Middlesex
+M1,Rt. 130 and Distribution Way,40.411268,-74.506097,South Brunswick,10,7:15 am,4:20 pm,New Brunswick Train Station - Jamesburg / Exit 8A,South Brunswick,Middlesex
+M1,Rt. 130 and Rt. 522 / Ridge Rd.,40.373541,-74.501646,South Brunswick,10,7:20 am,4:15 pm,New Brunswick Train Station - Jamesburg / Exit 8A,South Brunswick,Middlesex
+M1,Gavett Dr. and Prospect Plains Rd.,40.325871,-74.478877,Cranbury / Monroe,2,7:45 am,4:05 pm,New Brunswick Train Station - Jamesburg / Exit 8A,Cranbury,Middlesex
+M1,Rossmorr Dr. and Forsgate Dr.,40.343135,-74.46802,Monroe,8,8:07 am,3:50 pm,New Brunswick Train Station - Jamesburg / Exit 8A,Monroe,Middlesex
+M1,Jamesburg Veterans Memorial Park,40.352542,-74.440715,Jamesburg,9,7:55 am,3:55 pm,New Brunswick Train Station - Jamesburg / Exit 8A,Jamesburg,Middlesex
+M7,South Amboy Rail,40.483871,-74.280497,South Amboy,16,6:45 am,6:15 pm,South Amboy Rail Station - Brunswick Square Mall,South Amboy,Middlesex
+M7,McCarthy Towers,40.479761,-74.277872,South Amboy,6,9:05 am,3:45 pm,South Amboy Rail Station - Brunswick Square Mall,South Amboy,Middlesex
+M7,South Amboy YMCA,40.476895,-74.27479,South Amboy,6,9:05 am,3:45 pm,South Amboy Rail Station - Brunswick Square Mall,Sayreville,Middlesex
+M7,Shoregate,40.480298,-74.272193,South Amboy,6,9:05 am,3:45 pm,South Amboy Rail Station - Brunswick Square Mall,South Amboy,Middlesex
+M7,Old Bridge Transit Center,40.447221,-74.301189,Old Bridge,15,6:30 am,6:35 pm,South Amboy Rail Station - Brunswick Square Mall,Old Bridge,Middlesex
+M7,Bordentown Ave. and Cheesequake Rd.,40.450605,-74.313649,Old Bridge / Sayreville,16,6:20 am,6:40 pm,South Amboy Rail Station - Brunswick Square Mall,Sayreville,Middlesex
+M7,Winding Woods Apartments,40.425127,-74.348959,Sayreville,16,6:15 am,6:45 pm,South Amboy Rail Station - Brunswick Square Mall,Sayreville,Middlesex
+M7,Willett Manor / SR Landing,40.437619,-74.364068,South River,6,9:35 am,3:10 pm,South Amboy Rail Station - Brunswick Square Mall,South River,Middlesex
+M7,Brunswick Square Mall,40.422797,-74.382399,East Brunswick,6,9:50 am,3:00 pm,South Amboy Rail Station - Brunswick Square Mall,East Brunswick,Middlesex
+M7,Bordentown Ave. and GSP Commuter,40.46942,-74.293356,Sayreville,16,6:40 am,6:25 pm,South Amboy Rail Station - Brunswick Square Mall,Sayreville,Middlesex

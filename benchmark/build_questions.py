@@ -14,6 +14,8 @@ Each question has:
   gold, tol (relative tolerance for numbers), how (what was computed), hand_checked (False until Rahul checks)
 
 q200 onward ask about walkability (EPA National Walkability Index), framed for people without a car.
+q216 onward use the Middlesex County open GIS data: the RIDE community shuttle (routes M1 and M7) and community
+facilities (libraries, food pantries, supermarkets, senior centers).
 
 Run: python benchmark/build_questions.py
 """
@@ -497,6 +499,99 @@ add("Which is more walkable, Hudson County or Middlesex County?", C,
 add("How walkable is my neighborhood?", K, behavior="clarify", how="no place given")
 add("How walkable is the area around the train station?", K, behavior="clarify", how="unnamed station")
 add("How walkable is Morristown?", O, behavior="refuse", how="Morris County, outside the four counties")
+
+
+# -- Middlesex County open GIS data: RIDE shuttle and community facilities -----------------------------
+ride = pd.read_csv(DATA / "ride_shuttle_stops.csv")
+ride_lines = json.loads((DATA / "ride_shuttle_routes.geojson").read_text())["features"]
+fac = pd.read_csv(DATA / "middlesex_facilities.csv")
+RIDE_DS = ["ride_shuttle"]
+FAC_DS = ["middlesex_facilities"]
+
+
+def _densify(routes, step_mi=0.005):
+    """Points every ~25 ft along the route lines (a different method from the tool's point-to-segment math)."""
+    pts = []
+    for f in ride_lines:
+        if f["properties"]["route"] not in routes:
+            continue
+        c = f["geometry"]["coordinates"]
+        for (x0, y0), (x1, y1) in zip(c[:-1], c[1:]):
+            n = max(1, int(math.ceil(float(dist_mi(y0, x0, y1, x1)) / step_mi)))
+            for t in np.linspace(0, 1, n + 1):
+                pts.append((y0 + t * (y1 - y0), x0 + t * (x1 - x0)))
+    return np.array(pts)
+
+
+def near_route(routes, r, group="all", place=None, pct=False):
+    b = blk if place is None else blk[blk["municipality"] == place]
+    pts = _densify(routes)
+    sub = b[(b["lat"].between(pts[:, 0].min() - 0.05, pts[:, 0].max() + 0.05))
+            & (b["lon"].between(pts[:, 1].min() - 0.07, pts[:, 1].max() + 0.07))]
+    dmin = np.array([dist_mi(la, lo, pts[:, 0], pts[:, 1]).min() for la, lo in zip(sub["lat"], sub["lon"])])
+    w = GROUPCOL[group]
+    val = float(w.loc[sub.index[dmin <= r]].sum())
+    return 100 * val / float(w.loc[b.index].sum()) if pct else val
+
+
+def near_any(pts_lat, pts_lon, r, group="all", place=None, pct=False):
+    b = blk if place is None else blk[blk["municipality"] == place]
+    hit = np.array([(dist_mi(la, lo, pts_lat, pts_lon) <= r).any() for la, lo in zip(b["lat"], b["lon"])])
+    w = GROUPCOL[group]
+    val = float(w.loc[b.index[hit]].sum())
+    return 100 * val / float(w.loc[b.index].sum()) if pct else val
+
+
+def kind(k):
+    return fac[fac["kind"] == k]
+
+
+nb_la, nb_lo = station("NEW BRUNSWICK")
+me_la, me_lo = station("METUCHEN")
+sm = kind("supermarket")
+add("How many RIDE shuttle stops are in Sayreville?", S, gold=int((ride["municipality"] == "Sayreville").sum()),
+    ds=RIDE_DS, how="RIDE stops whose point falls in Sayreville")
+add("Does the RIDE shuttle stop in South River?", S, gold=int((ride["municipality"] == "South River").sum()),
+    ds=RIDE_DS, how="number of RIDE stops in South River (1 = yes)")
+add("Does the RIDE shuttle stop in Edison?", S, gold=int((ride["municipality"] == "Edison").sum()), ds=RIDE_DS,
+    how="no RIDE stop in Edison (0)")
+add("How many stops does the M1 shuttle make?", S, gold=int((ride["route"] == "M1").sum()), ds=RIDE_DS,
+    how="stops on RIDE route M1")
+add("How many seniors live within 3/4 mile of the M7 shuttle route?", S, gold=near_route(["M7"], 0.75, "seniors"),
+    ds=["acs_tracts", "census_blocks_2020", "ride_shuttle"], tol=0.01,
+    how="blocks within 0.75 mi of the densified M7 line, 65+ apportioned from tract ACS")
+add("How many people live within 0.75 miles of the RIDE shuttle routes?", S, gold=near_route(["M1", "M7"], 0.75),
+    ds=["census_blocks_2020", "ride_shuttle"], tol=0.01, how="blocks within 0.75 mi of either route line (detour zone)")
+add("What share of Old Bridge residents live within half a mile of the M7 route?", S,
+    gold=near_route(["M7"], 0.5, place="Old Bridge", pct=True), ds=["census_blocks_2020", "ride_shuttle"], tol=0.01,
+    how="share of Old Bridge 2020 pop in blocks within 0.5 mi of the M7 line")
+add("How many people live within a quarter mile of a RIDE shuttle stop?", S,
+    gold=near_any(ride["lat"].to_numpy(), ride["lon"].to_numpy(), 0.25), ds=["census_blocks_2020", "ride_shuttle"],
+    tol=0.01, how="blocks within 0.25 mi of any of the 18 RIDE stops")
+add("How many public libraries are in Edison?", S, gold=int((kind("library")["municipality"] == "Edison").sum()),
+    ds=FAC_DS, how="county library layer, points in Edison")
+add("How many food pantries are in New Brunswick?", S,
+    gold=int((kind("food_pantry")["municipality"] == "New Brunswick").sum()), ds=FAC_DS,
+    how="county Accessing Healthy Foods pantry layer, points in New Brunswick")
+add("How many food pantries are within half a mile of New Brunswick station?", S,
+    gold=int((dist_mi(nb_la, nb_lo, kind("food_pantry")["lat"], kind("food_pantry")["lon"]) <= 0.5).sum()),
+    ds=FAC_DS + ["nj_transit_stops"], how="pantries within 0.5 mi of the NJT New Brunswick station")
+add("Where is the nearest supermarket to Metuchen station?", S, atype="entity",
+    gold=sm.iloc[int(np.argmin(dist_mi(me_la, me_lo, sm["lat"].to_numpy(), sm["lon"].to_numpy())))]["name"],
+    ds=FAC_DS + ["nj_transit_stops"], how="supermarket with the smallest distance to Metuchen station")
+add("What share of Perth Amboy residents live within half a mile of a supermarket?", S,
+    gold=near_any(sm["lat"].to_numpy(), sm["lon"].to_numpy(), 0.5, place="Perth Amboy", pct=True),
+    ds=["census_blocks_2020", "middlesex_facilities"], tol=0.01, how="share of Perth Amboy blocks' pop within 0.5 mi of any supermarket")
+add("What percent of Woodbridge seniors live within a mile of a senior center?", S,
+    gold=near_any(kind("senior_center")["lat"].to_numpy(), kind("senior_center")["lon"].to_numpy(), 1.0, "seniors",
+                  place="Woodbridge", pct=True),
+    ds=["acs_tracts", "census_blocks_2020", "middlesex_facilities"], tol=0.01,
+    how="share of Woodbridge 65+ (modelled) within 1 mi of a senior center")
+add("How many senior centers are there in Middlesex County?", S, gold=len(kind("senior_center")), ds=FAC_DS,
+    how="rows in the county senior center layer")
+add("How many people live near the shuttle?", K, behavior="clarify", how="no distance given")
+add("Where is the nearest food pantry to my house?", K, behavior="clarify", how="no location given")
+add("How many libraries are in Newark?", O, behavior="refuse", how="county facility layers cover Middlesex only")
 
 
 def main():

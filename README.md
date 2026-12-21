@@ -6,8 +6,8 @@ datasets can answer it, runs the analysis with real tools, and answers with rece
 the steps taken, the uncertainty (ACS margins of error), and a map. When the question is vague it asks
 back; when the data can't answer it, it says so.
 
-Plus a **benchmark** of 199 questions with gold answers (153 from the original Essex-only version, 46 added
-or re-labelled for the other three counties), used to compare a no-LLM baseline with
+Plus a **benchmark** of 233 questions with gold answers (153 from the original Essex-only version, 46 added
+or re-labelled for the other three counties, 16 on walkability, 18 on Middlesex County GIS data), used to compare a no-LLM baseline with
 free local LLMs (Qwen 2.5 1.5B / 3B, on CPU) and Gemini, each with and without a query-classification step
 and catalog retrieval. Results: [`benchmark/RESULTS.md`](benchmark/RESULTS.md).
 
@@ -74,8 +74,10 @@ its call. "Outside the covered area" and "ambiguous place" errors become a refus
 | `transit_coverage` | share of a town's residents within a radius of any stop of a mode |
 | `dataframe_query` | safe filter + aggregate over tract/municipality/walkability tables (e.g. tracts with poverty > 30%) |
 | `walkability` | how walkable a town, county or station area is (EPA National Walkability Index, 1-20, population-weighted), plus, for a town, the share of households with no car and of residents within a quarter mile of transit. Rankings and comparisons use `rank_municipalities` / `compare_places` with `source="walkability"` |
+| `ride_shuttle` | Middlesex County's RIDE community shuttle (routes M1, M7): stops in a town, a route's stops and times, fare and detour rule; or how many residents/seniors live within a distance of a route (0.75 mi = the on-request detour zone) or its stops |
+| `middlesex_facilities` | Middlesex County open-data facilities (libraries, food pantries, supermarkets, grocery stores and bodegas, farm markets, senior centers, senior meal sites, community centers, county parks, town halls): count in a town, nearest to a station, count within a radius, or share of a town's residents within a distance of one |
 
-**Catalog** (`essex_agent/catalog.json`): 7 loaded datasets and 5 well-known NJ datasets that are *not*
+**Catalog** (`essex_agent/catalog.json`): 9 loaded datasets and 5 well-known NJ datasets that are *not*
 loaded (school performance, crime, budgets/taxes, health, ridership). Retrieval surfaces the unloaded ones
 too, which is how the planner learns that a crime question should be refused.
 
@@ -87,6 +89,8 @@ too, which is how the planner learns that a crime question should be refused.
 | `decennial_municipalities.csv` | TIGERweb Census2010 / Census2020 county subdivisions (POP100, HU100) | 2010, 2020 census |
 | `blocks_2020.csv` | TIGERweb 2020 blocks: POP100 and interior points (29,635 blocks, 3,027,089 people) | 2020 census |
 | `municipalities.geojson`, `gazetteer_*.csv` | TIGERweb boundaries, 2020 Gazetteer (land area) | 2020 |
+| `ride_shuttle_stops.csv`, `ride_shuttle_routes.geojson` | Middlesex County Division of GIS, [RIDE Shuttle Routes and Stops](https://services.arcgis.com/BnY3izA2Kwu6jVHq/arcgis/rest/services/RIDE_MCAT_Shuttle_Routes_and_Stops/FeatureServer) (open data portal); weekday times transcribed from the county's M1 and M7 PDF schedules | Sept 2024 schedules |
+| `middlesex_facilities.csv` | Middlesex County Division of GIS [open data portal](https://middlesex-county-gis-open-data-portal-middlesexcounty.hub.arcgis.com): libraries, Accessing Healthy Foods layers (pantries, supermarkets, grocery/bodegas, farm markets, senior meal sites), Resource Directory senior centers, community centers, Park Locator, municipal halls: 581 sites | layers edited 2024-2026 |
 | `transit_stops.csv` | NJ Transit GTFS bus (mdb-508) and rail (mdb-509), PATH GTFS (mdb-3696), via Mobility Database: 6,271 bus stops, 50 rail, 41 light rail (Newark and Hudson-Bergen) and 16 PATH stop records in the four counties | Dec 2026 feed (PATH: 2026 feed) |
 
 `fetch.py` tries the Census API first; the API now requires a (free) key, so without `CENSUS_API_KEY` it
@@ -95,8 +99,8 @@ NJ Transit's developer terms.
 
 ## Benchmark
 
-`benchmark/build_questions.py` writes `benchmark/questions.jsonl`: 199 questions (62 lookup, 56 spatial,
-46 comparison, 18 needing clarification, 17 out of scope). Gold answers are computed by that script with
+`benchmark/build_questions.py` writes `benchmark/questions.jsonl`: 233 questions (62 lookup, 78 spatial,
+52 comparison, 22 needing clarification, 19 out of scope). Gold answers are computed by that script with
 plain pandas, independently of the agent's tools. `benchmark/run.py` runs configurations and
 `benchmark/score.py` reports classification accuracy, dataset selection, answer accuracy, abstention
 behaviour and the rate of confident wrong answers. See [`benchmark/RESULTS.md`](benchmark/RESULTS.md).
@@ -111,3 +115,24 @@ intersection density, distance to the nearest transit stop and the mix of jobs a
 (`walk_bg` in `blocks_2020.csv`) and town, county and station-area scores are 2020-population-weighted
 averages. The index does not see sidewalks, crossings, traffic safety or hills, and has no margin of error;
 answers say so.
+
+## Middlesex County GIS data (RIDE shuttle and community facilities)
+
+`python -m essex_agent.data.fetch --only middlesex` downloads two things from the Middlesex County Division of
+GIS's public ArcGIS services (the layers behind its open data portal):
+
+* **RIDE community shuttle** (formerly MCAT): the M1 (New Brunswick Train Station to Jamesburg / Exit 8A) and
+  M7 (South Amboy Rail Station to Old Bridge and Brunswick Square Mall) route lines and their 18 stops. The
+  county publishes the timetables only as PDFs, so `fetch.py` holds a transcription (`RIDE_TIMETABLE`) and
+  derives each stop's number of weekday stops and first and last times. The M7 PDF prints 5:50 pm at Bordentown
+  Ave./GSP on the 4:45 pm return trip (between 5:00 and 5:15), most likely a typo for 5:05. A RIDE shuttle detours
+  up to 3/4 mile off its route on request, so `ride_shuttle` uses 0.75 mi as the default "detour zone" for
+  "who could use it" questions. The reservation-only senior and disability service has no fixed route and is
+  not modelled.
+* **Community facilities** (581 sites, Middlesex only): libraries, food pantries, supermarkets, grocery stores
+  and bodegas, farm markets, senior congregate meal sites, senior centers, community centers, county parks and
+  open space, and town halls. Each point is placed in a town by point-in-polygon on the census town outlines (the
+  county's own "town" field is often the mailing address, which differs).
+
+Questions about these facilities in Essex, Hudson or Union are refused, because the layers cover only
+Middlesex County.

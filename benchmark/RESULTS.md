@@ -1,5 +1,26 @@
 # Benchmark results
 
+## Middlesex County GIS questions (q216-q233), 2026-12-21
+
+18 questions on the Middlesex County open GIS data: 8 on the RIDE community shuttle (stops in a town, stops on a
+route, residents and seniors within a distance of a route line or its stops), 7 on community facilities
+(libraries, food pantries, supermarkets, senior centers: counts, nearest to a station, share of a town within a
+distance), 2 that need a clarifying question and 1 out of scope (libraries in Newark: the county layers cover
+Middlesex only). Gold answers are computed in `build_questions.py` from the CSVs; route distances there use a
+densified line and haversine distance, a different method from the tool's point-to-segment projection (the two
+agree to the person).
+
+| Config | Correct (of 18) | Datasets exact |
+|---|---|---|
+| rules | 18 | 18 |
+| gemini:no_ret (gemini-3.5-flash-lite) | 18 | 18 |
+
+Gemini's first run got 17: for "Does the RIDE shuttle stop in South River?" it added `route: "M1"` on its own
+and so answered "no" (South River is on the M7). The planner prompt now says to set the route only when the
+question names one; the 18 were then re-run. That fix was made after seeing the miss, so 18/18 is optimistic,
+as is the rules agent's 100% (same author as the questions). The 199 older answers are unchanged: the rules agent
+gives identical answers on q001-q215 after this change.
+
 ## Walkability questions (q200-q215), 2026-12-17
 
 16 questions on walkability for people without a car: 7 single-place (town, county, around a station), 6

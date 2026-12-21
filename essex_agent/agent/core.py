@@ -12,7 +12,7 @@ from essex_agent.tools import DECENNIAL_MEASURES, MEASURES, TOOL_CATEGORY, WALK_
 
 CATEGORY_HELP = """Categories:
 - lookup: one number for one town or one county (population, income, poverty, census counts, growth of one town).
-- spatial: anything about distance or location: people within a distance of a station or point, number of bus stops or stations in a town, share of residents near transit, how walkable one town, county or station area is (getting around without a car).
+- spatial: anything about distance or location: people within a distance of a station or point, number of bus stops or stations in a town, share of residents near transit, how walkable one town, county or station area is (getting around without a car), Middlesex County's RIDE shuttle (routes M1, M7), and Middlesex community facilities (libraries, food pantries, supermarkets, senior centers, county parks): how many, the nearest, or who lives near one.
 - comparison: compares or ranks towns or tracts (which town is highest/lowest, compare A and B, how many census tracts meet a condition).
 - needs_clarification: answerable in principle but too vague: an unnamed station ("the train station"), no distance for a "near" question, ambiguous "Orange", "near me", no place given, "the county" without saying which.
 - out_of_scope: outside Essex, Hudson, Middlesex and Union counties, data that is not loaded (crime, schools, taxes, budgets, health, ridership, live transit, weather, elections), predictions of the future, or opinions."""
@@ -28,6 +28,8 @@ TOOL_SPECS = f"""Tools (pick exactly one):
 8. dataframe_query(dataset, filters, agg, column, county): filter a table and aggregate. dataset "acs_tracts" (706 census tracts in the four counties), "acs_municipalities" or "walkability_blockgroups" (2,056 EPA block groups; column walk_index). county = "Essex", "Hudson", "Middlesex" or "Union" to keep only that county's rows; omit for all four. filters = list of {{"column","op","value"}} with op in < <= > >= == !=. Percent columns are named pct_<measure> (e.g. pct_poverty, pct_seniors, pct_no_vehicle_households); counts use raw names (total_pop, median_household_income). agg "count" counts rows.
 
 9. walkability(place, location, radius_mi): EPA National Walkability Index (1-20) for a town or county (place), or for the area within radius_mi of a station/town center (location; default 0.5). For a town it also gives the share of households without a car and of residents within a quarter mile of transit. Use for walkable, pedestrian-friendly, getting around without a car.
+10. ride_shuttle(place, route, radius_mi, group, distance_to, stat): Middlesex County's RIDE (formerly MCAT) community shuttle, routes "M1" and "M7" (set route only if the question names one). No radius_mi: its stops in a town, the stops and times of a route, or (no args) the routes, fare and rules. With radius_mi: people (group) living within radius_mi of the route line (distance_to "route"; it detours up to 0.75 mi on request) or of its stops (distance_to "stops"); add place and stat "percent" for a town's share.
+11. middlesex_facilities(kind, place, location, radius_mi, group): Middlesex County open-data facilities. kind = library, food_pantry, supermarket, grocery_or_bodega, farm_market, senior_meal_site, senior_center, community_center, county_park, municipal_hall. place only: how many in a Middlesex town (or the county). location (station/town/lat-lon) + radius_mi: how many within that distance; location alone: the nearest one. place + radius_mi: % of the place's residents (group) within radius_mi of one. Middlesex County only.
 
 ACS measures: {", ".join(MEASURES)}.
 Walkability measures (source "walkability", for rank_municipalities and compare_places): {", ".join(WALK_MEASURES)}.
@@ -66,12 +68,16 @@ Q: How walkable is Rahway for someone without a car?
 {"action":"answer","tool":"walkability","args":{"place":"Rahway"},"message":""}
 Q: Which Middlesex towns are least walkable?
 {"action":"answer","tool":"rank_municipalities","args":{"measure":"walk_index","source":"walkability","order":"lowest","n":3,"county":"Middlesex"},"message":""}
+Q: How many seniors live within 3/4 mile of the M7 shuttle route?
+{"action":"answer","tool":"ride_shuttle","args":{"route":"M7","radius_mi":0.75,"group":"seniors","distance_to":"route"},"message":""}
+Q: What share of Perth Amboy residents live within half a mile of a food pantry?
+{"action":"answer","tool":"middlesex_facilities","args":{"kind":"food_pantry","place":"Perth Amboy","radius_mi":0.5,"group":"all"},"message":""}
 Q: How many census tracts in Essex County have more than 20% of households without a car?
 {"action":"answer","tool":"dataframe_query","args":{"dataset":"acs_tracts","filters":[{"column":"pct_no_vehicle_households","op":">","value":20}],"agg":"count","county":"Essex"},"message":""}
 
 Reply with one JSON object: {"action": ..., "tool": ..., "args": {...}, "message": ...}."""
 
-CLASSIFIER_SYSTEM = """You classify questions for an assistant that answers questions about Essex, Hudson, Middlesex and Union counties, New Jersey from public data (census, American Community Survey, NJ Transit and PATH stops).
+CLASSIFIER_SYSTEM = """You classify questions for an assistant that answers questions about Essex, Hudson, Middlesex and Union counties, New Jersey from public data (census, American Community Survey, NJ Transit and PATH stops, Middlesex County GIS: RIDE shuttle and community facilities).
 """ + CATEGORY_HELP + """
 
 Examples:
@@ -82,6 +88,8 @@ Q: Which town has the highest poverty rate? -> comparison
 Q: Is Verona older than Cedar Grove? -> comparison
 Q: How walkable is Kearny? -> spatial
 Q: Which Union County town is the most walkable? -> comparison
+Q: Which RIDE shuttle stops are in Sayreville? -> spatial
+Q: Where is the nearest library to Metuchen station? -> spatial
 Q: How many people live near the station? -> needs_clarification
 Q: What is the population of Orange? -> needs_clarification
 Q: What is the population of Hoboken? -> lookup
@@ -103,6 +111,11 @@ _ARG_PROPS = {
     "group": {"type": "string", "enum": ["all", "seniors", "children"]},
     "mode": {"type": "string", "enum": ["any", "bus", "rail", "light_rail", "path", "train"]},
     "county": {"type": "string", "enum": ["Essex", "Hudson", "Middlesex", "Union"]},
+    "route": {"type": "string", "enum": ["M1", "M7", "all"]},
+    "distance_to": {"type": "string", "enum": ["route", "stops"]},
+    "kind": {"type": "string", "enum": ["library", "food_pantry", "supermarket", "grocery_or_bodega", "farm_market",
+                                         "senior_meal_site", "senior_center", "community_center", "county_park",
+                                         "municipal_hall"]},
     "dataset": {"type": "string", "enum": ["acs_tracts", "acs_municipalities", "decennial_municipalities",
                                            "walkability_blockgroups"]},
     "filters": {"type": "array", "items": {"type": "object", "properties": {
@@ -195,7 +208,7 @@ class Agent:
             hint = {"out_of_scope": "Classifier says: out_of_scope, so the action should be refuse.",
                     "needs_clarification": "Classifier says: needs_clarification, so the action should be clarify.",
                     "lookup": "Classifier says: lookup (use acs_lookup or decennial_lookup).",
-                    "spatial": "Classifier says: spatial (use population_near, transit_stops, transit_coverage or walkability).",
+                    "spatial": "Classifier says: spatial (use population_near, transit_stops, transit_coverage, walkability, ride_shuttle or middlesex_facilities).",
                     "comparison": "Classifier says: comparison (use rank_municipalities, compare_places or dataframe_query)."}
             parts.append(hint[category])
         parts.append(f"Q: {q}")
@@ -307,7 +320,7 @@ class Agent:
 def ground_station(q: str, tool: str, args: dict) -> tuple[dict, str]:
     """If the question names a station but the plan points somewhere else (e.g. the planner sent "Harrison"
     for "Harrison PATH station", which resolves to the town center), use the named station instead."""
-    if tool not in ("population_near", "walkability") or not isinstance(args, dict):
+    if tool not in ("population_near", "walkability", "middlesex_facilities") or not isinstance(args, dict):
         return args, ""
     if args.get("lat") is not None and args.get("lon") is not None:
         return args, ""

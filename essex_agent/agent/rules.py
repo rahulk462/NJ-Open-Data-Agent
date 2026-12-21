@@ -56,6 +56,20 @@ WALK = (r"walkab|walk ?score|pedestrian[- ]friendly|\beasy to (walk|get around)|
         r"get(ting)? around (without|on foot|by foot|car[- ]free)|\bon foot\b|car[- ]free (living|life|lifestyle)|"
         r"(place|town|neighbou?rhood|area) to live without (a |owning a )?(car|vehicle)|"
         r"(live|living|manage|get by) (there |here )?without (a |owning a )?(car|vehicle)")
+RIDE = r"\bRIDE\b|\bMCAT\b|\bM-?[17]\b"          # case-sensitive: "RIDE", "MCAT", "M1", "M7"
+RIDE_LC = r"\bshuttles?\b|\bride shuttle"
+FACILITY_PATTERNS = [
+    (r"\blibrar(y|ies)\b", "library"),
+    (r"food pantr|food banks?\b|soup kitchen|emergency food", "food_pantry"),
+    (r"supermarket", "supermarket"),
+    (r"grocer|bodega|corner stores?", "grocery_or_bodega"),
+    (r"farm(ers)? markets?|farm stands?|u-?pick", "farm_market"),
+    (r"(congregate|senior) meal|meal sites?|senior lunch", "senior_meal_site"),
+    (r"senior (citizen )?cent(er|re)s?|offices? on aging", "senior_center"),
+    (r"community cent(er|re)s?", "community_center"),
+    (r"county parks?|\bparks\b|open space|nearest park|closest park|\bgreenway", "county_park"),
+    (r"town halls?|municipal (halls?|buildings?)|borough halls?|city halls?", "municipal_hall"),
+]
 GROWTH = r"\bgrow|\bgrew\b|growth|declin|\bshrank\b|\bshrink|\bchange(d)?\b|\bgain|\blost\b|\badded\b"
 PCT = r"percent|%|\bshare\b|proportion|\brate\b|fraction|what part"
 
@@ -156,6 +170,13 @@ def plan_rules(q: str) -> dict:
     generic_station = re.search(r"\bthe (train |rail |light rail )?(station|stop)\b", ql) and not station
     radius = parse_radius(q)
     measure = find_measure(q)
+
+    # ---- Middlesex County GIS: RIDE shuttle and community facilities
+    if re.search(RIDE, q) or re.search(RIDE_LC, ql):
+        return _plan_ride(q, ql, munis, counties, vague_place, radius, measure)
+    kind = _facility_kind(q, munis)
+    if kind:
+        return _plan_facility(q, ql, kind, munis, counties, station, vague_place, radius, measure)
 
     # ---- walkability (for people without a car)
     if re.search(WALK, ql) and not (re.search(r"how many|number of|what (share|percent)|proportion", ql)
@@ -294,6 +315,84 @@ def _plan_walk(q, ql, munis, counties, station, vague_place, generic_station, ra
             return _answer("spatial", "walkability", {"location": munis[0], "radius_mi": radius})
         return _answer("spatial", "walkability", {"place": places_[0]})
     return _clarify(WHICH_PLACE)
+
+
+def _facility_kind(q: str, munis: list[str]) -> str | None:
+    t = q.lower()
+    for m in munis:  # "Highland Park" is a town, not a park
+        t = t.replace(m.lower(), " ")
+    for a in ("highland park", "roselle park", "kendall park", "winfield park"):
+        t = t.replace(a, " ")
+    for pat, kind in FACILITY_PATTERNS:
+        if re.search(pat, t):
+            return kind
+    return None
+
+
+def _group(measure: str | None) -> str:
+    return "seniors" if measure == "seniors" else ("children" if measure == "children" else "all")
+
+
+def _plan_ride(q, ql, munis, counties, vague_place, radius, measure) -> dict:
+    m = re.search(r"\bM-?([17])\b", q)
+    route = f"M{m.group(1)}" if m else None
+    if vague_place:
+        return _clarify("Which town or RIDE stop do you mean? RIDE shuttles serve New Brunswick, North Brunswick, "
+                        "South Brunswick, Cranbury, Monroe, Jamesburg, South Amboy, Sayreville, Old Bridge, South River "
+                        "and East Brunswick.")
+    place = munis[0] if munis else (f"{counties[0]} County" if counties else None)
+    people = re.search(r"\blive|people|residents|seniors|children|\bkids\b|population|how many (older|elderly)", ql)
+    detour = re.search(r"detour|deviat|off[- ]route|pick[- ]?up area|service area", ql)
+    if people and (radius is not None or detour):
+        args = {"radius_mi": radius if radius is not None else 0.75, "group": _group(measure),
+                "distance_to": "stops" if re.search(r"\bstops?\b", ql) and not detour else "route"}
+        if route:
+            args["route"] = route
+        if place:
+            args["place"] = place
+            if re.search(PCT, ql):
+                args["stat"] = "percent"
+        return _answer("spatial", "ride_shuttle", args)
+    if people and radius is None:
+        return _clarify("How far from the shuttle: a quarter mile, half a mile, or the 3/4 mile the RIDE shuttle will "
+                        "detour to on request?")
+    args = {}
+    if route:
+        args["route"] = route
+    if place:
+        args["place"] = place
+    return _answer("spatial", "ride_shuttle", args)
+
+
+def _plan_facility(q, ql, kind, munis, counties, station, vague_place, radius, measure) -> dict:
+    if vague_place:
+        return _clarify("Which place do you mean? Name a Middlesex County town or a station (for example New Brunswick "
+                        "or Metuchen station).")
+    nearest = re.search(r"\bnearest\b|\bclosest\b|\bnear(by)?\b|\bwithin\b|walking distance|walk of|close to", ql)
+    if station and (nearest or radius is not None):
+        args = {"kind": kind, "location": station.name}
+        if radius is not None:
+            args["radius_mi"] = radius
+        return _answer("spatial", "middlesex_facilities", args)
+    m_coord = re.search(r"(40\.\d+)\s*,\s*(-74\.\d+)", q)
+    if m_coord:
+        args = {"kind": kind, "lat": float(m_coord.group(1)), "lon": float(m_coord.group(2))}
+        if radius is not None:
+            args["radius_mi"] = radius
+        return _answer("spatial", "middlesex_facilities", args)
+    place = munis[0] if munis else (f"{counties[0]} County" if counties else None)
+    people = re.search(r"\blive|people|residents|seniors|children|\bkids\b|population|households|share|percent|%", ql)
+    if place and people and radius is not None:
+        return _answer("spatial", "middlesex_facilities", {"kind": kind, "place": place, "radius_mi": radius,
+                                                           "group": _group(measure)})
+    if place and people and nearest:
+        return _clarify("How far: a quarter mile, half a mile or one mile?")
+    if munis and re.search(r"\bnearest\b|\bclosest\b|center of|centre of", ql):
+        args = {"kind": kind, "location": munis[0]}
+        if radius is not None:
+            args["radius_mi"] = radius
+        return _answer("spatial", "middlesex_facilities", args)
+    return _answer("spatial", "middlesex_facilities", {"kind": kind, "place": place or "Middlesex County"})
 
 
 def _source(ql: str, measure: str | None) -> tuple[str, str, str]:

@@ -55,3 +55,29 @@ def miles_to_degrees_lat(miles: float) -> float:
 
 def miles_to_degrees_lon(miles: float, lat: float) -> float:
     return miles / (69.172 * max(math.cos(math.radians(lat)), 1e-6))
+
+
+def distance_to_lines_miles(lats, lons, lines, chunk: int = 400) -> np.ndarray:
+    """Shortest distance in miles from each point to any of the polylines ([[lon, lat], ...] each).
+
+    Uses a local equirectangular projection centred on the lines, accurate to well under 1% over a county.
+    """
+    lats = np.asarray(lats, dtype=float)
+    lons = np.asarray(lons, dtype=float)
+    segs = [(a, b) for line in lines for a, b in zip(line[:-1], line[1:])]
+    if not segs or not len(lats):
+        return np.full(len(lats), np.inf)
+    s = np.array([[a[0], a[1], b[0], b[1]] for a, b in segs], dtype=float)
+    lat0 = float(np.mean(s[:, [1, 3]]))
+    ky = 2 * math.pi * EARTH_RADIUS_MI / 360.0
+    kx = ky * math.cos(math.radians(lat0))
+    ax, ay, bx, by = s[:, 0] * kx, s[:, 1] * ky, s[:, 2] * kx, s[:, 3] * ky
+    dx, dy = bx - ax, by - ay
+    len2 = np.where(dx * dx + dy * dy > 0, dx * dx + dy * dy, 1e-12)
+    px, py = lons * kx, lats * ky
+    out = np.empty(len(lats))
+    for i in range(0, len(lats), chunk):
+        x, y = px[i:i + chunk, None], py[i:i + chunk, None]
+        t = np.clip(((x - ax) * dx + (y - ay) * dy) / len2, 0.0, 1.0)
+        out[i:i + chunk] = np.sqrt((x - ax - t * dx) ** 2 + (y - ay - t * dy) ** 2).min(axis=1)
+    return out

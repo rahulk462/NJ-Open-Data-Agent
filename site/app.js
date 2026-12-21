@@ -14,6 +14,7 @@ const EXAMPLES = [
   "What is the poverty rate in Newark?", "Compare median household income in Hoboken and Jersey City",
   "What share of Elizabeth residents live within a quarter mile of a bus stop?", "How many people live within half a mile of Journal Square PATH station?",
   "How many census tracts in Union County have a poverty rate above 30%?", "Is Edison a good place to live without a car?", "Which Union County town is most walkable?",
+  "How many seniors live within 3/4 mile of the M7 RIDE shuttle route?", "What share of Perth Amboy residents live within half a mile of a supermarket?",
   "What is the crime rate in Irvington?", "What is the population of Orange?"];
 
 const $ = (id) => document.getElementById(id);
@@ -43,12 +44,13 @@ function draw(m) {
       if (m.munis.includes(l.feature.properties.municipality)) L.geoJSON(l.feature, { style: { color: "#d0611e", weight: 2, fillOpacity: 0.15 } }).addTo(layer);
     });
   }
+  if (m.lines) m.lines.forEach((l) => L.polyline(l.coords, { color: "#1f5fa8", weight: 4, opacity: 0.8 }).bindTooltip(l.label || "").addTo(layer));
   if (m.points) m.points.forEach((p) => L.circleMarker([p.lat, p.lon], { radius: p.mode === "bus" ? 2 : 5, color: p.mode === "bus" ? "#555" : "#d0611e", weight: 1 }).bindTooltip(p.stop_name).addTo(layer));
   if (m.center) {
     L.circle(m.center, { radius: m.radius_mi * 1609.344, color: "#d0611e", fillOpacity: 0.12 }).addTo(layer);
     L.marker(m.center).bindTooltip(m.label || "").addTo(layer);
     map.fitBounds(L.circle(m.center, { radius: m.radius_mi * 1609.344 }).addTo(layer).getBounds(), { maxZoom: 15 });
-  } else if (layer.getLayers().length && m.munis && m.munis.length) {
+  } else if (layer.getLayers().length && ((m.munis && m.munis.length) || m.lines || m.points)) {
     map.fitBounds(L.featureGroup(layer.getLayers()).getBounds(), { maxZoom: 14 });
   }
 }
