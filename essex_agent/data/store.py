@@ -136,3 +136,22 @@ def walkability_munis() -> pd.DataFrame:
     c = _walk_summary(b, b["county"] + " County")
     c.insert(0, "county", [x[: -len(" County")] for x in c.index])
     return pd.concat([m, c]).rename_axis("municipality").reset_index()
+
+
+# Middlesex County open GIS data (python -m essex_agent.data.fetch --only middlesex)
+@lru_cache(maxsize=None)
+def ride_stops() -> pd.DataFrame:
+    """RIDE community shuttle stops (routes M1 and M7) with weekday timetable summaries."""
+    return pd.read_csv(_path("ride_shuttle_stops.csv"))
+
+
+@lru_cache(maxsize=None)
+def ride_routes() -> dict:
+    """RIDE shuttle route lines (GeoJSON LineStrings with a 'route' property)."""
+    return json.loads(_path("ride_shuttle_routes.geojson").read_text())
+
+
+@lru_cache(maxsize=None)
+def facilities() -> pd.DataFrame:
+    """Community facilities from the Middlesex County open data portal (one row per site, with 'kind')."""
+    return pd.read_csv(_path("middlesex_facilities.csv"))

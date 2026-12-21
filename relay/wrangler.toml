@@ -16,7 +16,7 @@ MODEL_TIMEOUT_MS = "25000"
 # Daily Gemini allowance per visitor (one IP address), reset at midnight US Eastern time.
 # Change these numbers and push to main (or re-run the deploy workflow) to apply.
 DAILY_REQUEST_LIMIT = "40"   # Gemini calls; one question uses 1 or 2, so about 20 questions
-DAILY_TOKEN_LIMIT = "40000"  # input + output tokens, as Gemini counts them (the four-county planner prompt is ~1.6k tokens)
+DAILY_TOKEN_LIMIT = "50000"  # input + output tokens, as Gemini counts them (planner prompt ~2.2k tokens with the Middlesex GIS tools)
 MAX_INPUT_CHARS = "8000"     # longest message accepted in one call
 MAX_OUTPUT_TOKENS = "1200"   # output cap for one call
 

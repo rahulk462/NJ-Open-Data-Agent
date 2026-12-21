@@ -15,6 +15,9 @@ Sources (all public):
   * NJ Transit GTFS (bus and rail), via the Mobility Database mirror
   * EPA National Walkability Index (Smart Location Database v3), by block group,
     from EPA's public ArcGIS service
+  * Middlesex County Division of GIS (the county's open data portal, ArcGIS Online): RIDE community
+    shuttle routes and stops, and community facilities (libraries, food pantries, supermarkets, senior
+    centers, county parks and others)
 """
 from __future__ import annotations
 
@@ -718,7 +721,208 @@ def step_walkability(out: Path, log: FetchLog) -> None:
     log.log(f"  wrote walkability_blockgroups.csv: {len(bg)} block groups; {nearest} blocks matched to the nearest one")
 
 
-STEPS = ["boundaries", "gazetteer", "acs", "decennial", "blocks", "gtfs", "walkability"]
+MIDDLESEX_GIS = "https://services.arcgis.com/BnY3izA2Kwu6jVHq/arcgis/rest/services"
+MIDDLESEX_PORTAL = "https://middlesex-county-gis-open-data-portal-middlesexcounty.hub.arcgis.com"
+RIDE_SERVICE = f"{MIDDLESEX_GIS}/RIDE_MCAT_Shuttle_Routes_and_Stops/FeatureServer"
+RIDE_PDF = "https://www.arcgis.com/sharing/rest/content/items/{}/data"
+# Weekday timetables transcribed from the county's PDF schedules (Sept 2024; ArcGIS items
+# 94837887b59b474188cdf170c001a6ad for M1 and c5b676eb5e2c4f90911c9a87bfe4b07a for M7). Each direction lists its
+# timepoints, then one row of times per trip ("" = the trip skips that timepoint; "d" suffix = drop-off only).
+# A timepoint can stand for several GIS stops (the M7's "Shoregate / YMCA / McCarthy Towers").
+RIDE_TIMETABLE = {
+    "M1": {
+        "name": "New Brunswick Train Station - Jamesburg / Exit 8A",
+        "pdf": "94837887b59b474188cdf170c001a6ad",
+        "directions": [
+            {"to": "Jamesburg",
+             "timepoints": ["Somerset St. and George St.", "Livingston Ave. and New St.", "Brunswick Shopping Center",
+                            "Rt. 130 and Distribution Way", "Rt. 130 and Rt. 522 / Ridge Rd.",
+                            "Gavett Dr. and Prospect Plains Rd.", "Rossmorr Dr. and Forsgate Dr.",
+                            "Jamesburg Veterans Memorial Park"],
+             "trips": [["6:55", "7:00", "", "7:15", "7:20", "7:45", "", "7:55"],
+                       ["9:00", "9:06", "9:23", "9:35", "9:40", "", "9:50", "9:55"],
+                       ["11:00", "11:06", "11:23", "11:35", "11:40", "", "11:50", "11:55"],
+                       ["13:00", "13:06", "13:23", "13:35", "13:40", "", "13:50", "13:55"],
+                       ["15:00", "15:06", "15:23", "15:35", "15:40", "", "15:50", "15:55"]]},
+            {"to": "New Brunswick",
+             "timepoints": ["Jamesburg Veterans Memorial Park", "Rossmorr Dr. and Forsgate Dr.",
+                            "Gavett Dr. and Prospect Plains Rd.", "Rt. 130 and Rt. 522 / Ridge Rd.",
+                            "Rt. 130 and Distribution Way", "Brunswick Shopping Center", "Livingston Ave. and New St.",
+                            "Somerset St. and George St."],
+             "trips": [["8:00", "8:07", "", "8:15", "8:20", "8:33", "8:51", "8:55"],
+                       ["10:00", "10:07", "", "10:15", "10:20", "10:33", "10:51", "10:55"],
+                       ["12:00", "12:07", "", "12:15", "12:20", "12:30", "12:51", "12:55"],
+                       ["14:00", "14:07", "", "14:15", "14:20", "14:33", "14:51", "14:55"],
+                       ["", "", "16:05", "16:15", "16:20", "", "16:45", "16:50"]]},
+        ]},
+    "M7": {
+        "name": "South Amboy Rail Station - Brunswick Square Mall",
+        "pdf": "c5b676eb5e2c4f90911c9a87bfe4b07a",
+        "directions": [
+            {"to": "Brunswick Square Mall",
+             "timepoints": ["South Amboy Rail", "Shoregate|South Amboy YMCA|McCarthy Towers",
+                            "Bordentown Ave. and GSP Commuter", "Old Bridge Transit Center",
+                            "Bordentown Ave. and Cheesequake Rd.", "Winding Woods Apartments",
+                            "Willett Manor / SR Landing", "Brunswick Square Mall"],
+             "trips": [["6:45", "", "6:55", "7:05", "7:10", "7:15", "", ""],
+                       ["7:45", "", "7:55", "8:05", "8:10", "8:15", "", ""],
+                       ["9:00", "9:05", "9:10", "", "9:22", "9:30", "9:35", "9:50"],
+                       ["12:00", "12:05", "12:10", "12:15", "12:22", "12:30", "12:35", "12:50"],
+                       ["14:00", "14:05", "14:10", "14:15", "14:22", "14:30", "14:35", "14:50"],
+                       ["16:15", "", "16:25", "16:35", "16:40", "16:45", "", ""],
+                       ["17:15", "", "17:25", "17:35", "17:40", "17:45", "", ""],
+                       ["18:15", "", "18:25", "18:35", "18:40d", "18:45d", "", ""]]},
+            {"to": "South Amboy",
+             "timepoints": ["Brunswick Square Mall", "Willett Manor / SR Landing", "Winding Woods Apartments",
+                            "Bordentown Ave. and Cheesequake Rd.", "Old Bridge Transit Center",
+                            "Bordentown Ave. and GSP Commuter", "Shoregate|South Amboy YMCA|McCarthy Towers",
+                            "South Amboy Rail"],
+             # The PDF prints 5:50 pm at Bordentown Ave./GSP on the 4:45 pm trip, between 5:00 and 5:15: a typo
+             # for 5:05, kept as printed apart from that.
+             "trips": [["", "", "6:15", "6:20", "6:30", "6:40", "", "6:45"],
+                       ["", "", "7:15", "7:20", "7:30", "7:40", "", "7:45"],
+                       ["", "", "8:15", "8:20", "8:30", "8:40", "", "8:45"],
+                       ["10:00", "10:10", "10:15", "10:25", "10:30", "10:35", "10:45", "10:50"],
+                       ["13:00", "13:10", "13:15", "13:25", "13:30", "13:35", "13:45", "13:50"],
+                       ["15:00", "15:10", "15:15", "15:25", "15:30", "15:35", "15:45", "15:50"],
+                       ["", "", "16:45", "16:50", "17:00", "17:05", "", "17:15"],
+                       ["", "", "17:45", "17:50", "18:00", "18:10", "", "18:15"]]},
+        ]},
+}
+# Community facility layers on the county's open data portal: kind -> (layer, name, address, town field).
+MIDDLESEX_FACILITIES = {
+    "library": ("Middlesex_County_Libraries/FeatureServer/0", "Library", "Address", "Municipality"),
+    "food_pantry": ("AccessingHealthyFoodsEnglishUpdate/FeatureServer/7", "Pantry", "Address", "Town"),
+    "supermarket": ("AccessingHealthyFoodsEnglishUpdate/FeatureServer/5", "Grocery", "Address", "Town"),
+    "grocery_or_bodega": ("AccessingHealthyFoodsEnglishUpdate/FeatureServer/2", "Grocery", "Address", "Town"),
+    "farm_market": ("AccessingHealthyFoodsEnglishUpdate/FeatureServer/6", "Farm_Name", "Address", "Town"),
+    "senior_meal_site": ("AccessingHealthyFoodsEnglishUpdate/FeatureServer/19", "USER_Site_", "USER_Addre", "USER_Munic"),
+    "senior_center": ("Resource_Directory_Locations_Group_Layer/FeatureServer/10", "USER_Facility_Name",
+                      "USER_Address_1", "USER_City"),
+    "community_center": ("Community_Centers_Middlesex_County_7_2_24/FeatureServer/0", "Name", "Address", "Municipality"),
+    "county_park": ("ParkLocatorTESTING/FeatureServer/1", "name", "fulladdr", "municipality"),
+    "municipal_hall": ("Municipal_Halls/FeatureServer/0", "Label", "Address", "City"),
+}
+
+
+def _county_gis_query(layer_url: str) -> list[dict]:
+    feats, offset = [], 0
+    while True:
+        js = http_get(f"{layer_url}/query", params={
+            "where": "1=1", "outFields": "*", "returnGeometry": "true", "outSR": 4326, "f": "geojson",
+            "resultOffset": offset, "resultRecordCount": 1000}).json()
+        if "error" in js:
+            raise RuntimeError(json.dumps(js["error"])[:400])
+        batch = js.get("features", [])
+        feats.extend(batch)
+        if not batch or not (js.get("exceededTransferLimit") or js.get("properties", {}).get("exceededTransferLimit")):
+            return feats
+        offset += len(batch)
+
+
+def _hhmm(t: str) -> int:
+    h, m = t.rstrip("d").split(":")
+    return int(h) * 60 + int(m)
+
+
+def _clock(minutes: int) -> str:
+    h, m = divmod(minutes, 60)
+    return f"{(h - 1) % 12 + 1}:{m:02d} {'am' if h < 12 else 'pm'}"
+
+
+def _place_points(df: pd.DataFrame, gj: dict) -> pd.DataFrame:
+    """Municipality and county of each point; points in a gap between generalized town outlines take the
+    town of the nearest 2020 block if it is within 0.2 mi."""
+    df = df.copy()
+    df["municipality"] = assign_municipality(df["lat"].to_numpy(), df["lon"].to_numpy(), gj)
+    miss = df["municipality"].isna()
+    if miss.any():
+        b = pd.read_csv(Path(DATA_DIR) / "blocks_2020.csv", usecols=["lat", "lon", "municipality"]).dropna()
+        for i in df.index[miss]:
+            d = ((b["lat"] - df.at[i, "lat"]) ** 2 + ((b["lon"] - df.at[i, "lon"]) * 0.76) ** 2) ** 0.5 * 69.0
+            j = d.idxmin()
+            if d[j] <= 0.2:
+                df.at[i, "municipality"] = b.at[j, "municipality"]
+    county_of = {f["properties"]["municipality"]: f["properties"].get("county") for f in gj["features"]}
+    df["county"] = df["municipality"].map(county_of)
+    return df
+
+
+def step_middlesex(out: Path, log: FetchLog) -> None:
+    """Middlesex County open GIS data: RIDE shuttle stops/routes (+ transcribed timetables) and facilities."""
+    gj = json.loads((out / "municipalities.geojson").read_text())
+    # --- RIDE shuttle stops and timetable summary
+    rows = []
+    for layer in (0, 1):
+        for f in _county_gis_query(f"{RIDE_SERVICE}/{layer}"):
+            p, (lon, lat) = f["properties"], f["geometry"]["coordinates"]
+            rows.append({"route": p["Route"], "stop_name": p["STOP"].strip(), "lat": round(lat, 6), "lon": round(lon, 6),
+                         "county_label": p.get("Municipality")})
+    stops = pd.DataFrame(rows)
+    times: dict[tuple[str, str], list[str]] = {}
+    for route, tt in RIDE_TIMETABLE.items():
+        for d in tt["directions"]:
+            for trip in d["trips"]:
+                for tp, t in zip(d["timepoints"], trip):
+                    if t:
+                        for stop in tp.split("|"):
+                            times.setdefault((route, stop), []).append(t)
+    missing = sorted({k for k in times} - set(zip(stops["route"], stops["stop_name"])))
+    if missing:
+        raise RuntimeError(f"timetable stops not in the GIS layer: {missing}")
+    stops["weekday_stops"] = [len(times.get((r, s), [])) for r, s in zip(stops["route"], stops["stop_name"])]
+    stops["first_time"] = [_clock(min(map(_hhmm, times[(r, s)]))) if (r, s) in times else ""
+                           for r, s in zip(stops["route"], stops["stop_name"])]
+    stops["last_time"] = [_clock(max(map(_hhmm, times[(r, s)]))) if (r, s) in times else ""
+                          for r, s in zip(stops["route"], stops["stop_name"])]
+    stops["route_name"] = stops["route"].map({r: tt["name"] for r, tt in RIDE_TIMETABLE.items()})
+    stops = _place_points(stops, gj)
+    stops.to_csv(out / "ride_shuttle_stops.csv", index=False)
+    log.record("ride_shuttle_stops.csv", source=f"{RIDE_SERVICE} (layers 0-1); timetables: "
+               + ", ".join(RIDE_PDF.format(tt["pdf"]) for tt in RIDE_TIMETABLE.values()),
+               vintage="RIDE (formerly MCAT) community shuttle, Middlesex County Division of GIS, schedules Sept 2024",
+               rows=len(stops), portal=MIDDLESEX_PORTAL)
+    # --- route lines (the M1 has two extra segments in the "Extra Route" layer)
+    feats = []
+    for layer in (2, 3, 4):
+        for f in _county_gis_query(f"{RIDE_SERVICE}/{layer}"):
+            route = f["properties"]["ROUTE"].split()[0]
+            g = f["geometry"]
+            parts = g["coordinates"] if g["type"] == "MultiLineString" else [g["coordinates"]]
+            for part in parts:
+                feats.append({"type": "Feature", "properties": {"route": route, "layer": layer},
+                              "geometry": {"type": "LineString",
+                                           "coordinates": [[round(x, 6), round(y, 6)] for x, y, *_ in part]}})
+    (out / "ride_shuttle_routes.geojson").write_text(json.dumps({"type": "FeatureCollection", "features": feats}))
+    log.record("ride_shuttle_routes.geojson", source=f"{RIDE_SERVICE} (layers 2-4)",
+               vintage="RIDE shuttle route lines, Middlesex County Division of GIS (Sept 2024)", rows=len(feats))
+    # --- facilities
+    frames = []
+    for kind, (layer, name_f, addr_f, town_f) in MIDDLESEX_FACILITIES.items():
+        recs = []
+        for f in _county_gis_query(f"{MIDDLESEX_GIS}/{layer}"):
+            if not f.get("geometry"):
+                continue
+            p, (lon, lat) = f["properties"], f["geometry"]["coordinates"][:2]
+            recs.append({"kind": kind, "name": str(p.get(name_f) or "").strip(),
+                         "address": str(p.get(addr_f) or "").strip(), "town_label": str(p.get(town_f) or "").strip(),
+                         "lat": round(lat, 6), "lon": round(lon, 6)})
+        df = pd.DataFrame(recs).drop_duplicates(subset=["name", "lat", "lon"])
+        log.log(f"  {kind}: {len(df)} features from {layer}")
+        frames.append(df)
+    fac = _place_points(pd.concat(frames, ignore_index=True), gj)
+    outside = fac["county"] != "Middlesex"
+    log.log(f"  dropped {int(outside.sum())} facilities outside Middlesex County")
+    fac = fac[~outside].sort_values(["kind", "municipality", "name"]).reset_index(drop=True)
+    fac.to_csv(out / "middlesex_facilities.csv", index=False)
+    log.record("middlesex_facilities.csv", source="; ".join(f"{MIDDLESEX_GIS}/{v[0]}" for v in MIDDLESEX_FACILITIES.values()),
+               vintage="Middlesex County Division of GIS open data (layers edited 2024-2026)", rows=len(fac),
+               portal=MIDDLESEX_PORTAL, counts=fac["kind"].value_counts().to_dict())
+    log.log(f"  wrote ride_shuttle_stops.csv ({len(stops)}), ride_shuttle_routes.geojson ({len(feats)} lines), "
+            f"middlesex_facilities.csv ({len(fac)})")
+
+
+STEPS = ["boundaries", "gazetteer", "acs", "decennial", "blocks", "gtfs", "walkability", "middlesex"]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -749,6 +953,8 @@ def main(argv: list[str] | None = None) -> int:
                 step_gtfs(out, log)
             elif step == "walkability":
                 step_walkability(out, log)
+            elif step == "middlesex":
+                step_middlesex(out, log)
         except Exception as e:
             ok = False
             log.log(f"!! step {step} FAILED: {e}")

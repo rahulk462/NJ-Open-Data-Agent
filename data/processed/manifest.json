@@ -1,5 +1,5 @@
 {
-  "fetched_at": "2026-12-17T14:24:00.479696+00:00",
+  "fetched_at": "2026-12-21T15:40:18.326280+00:00",
   "files": {
     "acs_county.csv": {
       "source": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-<table>.dat",
@@ -95,10 +95,39 @@
       "vintage": "2020 Census Gazetteer",
       "rows": 706
     },
+    "middlesex_facilities.csv": {
+      "source": "https://services.arcgis.com/BnY3izA2Kwu6jVHq/arcgis/rest/services/Middlesex_County_Libraries/FeatureServer/0; https://services.arcgis.com/BnY3izA2Kwu6jVHq/arcgis/rest/services/AccessingHealthyFoodsEnglishUpdate/FeatureServer/7; https://services.arcgis.com/BnY3izA2Kwu6jVHq/arcgis/rest/services/AccessingHealthyFoodsEnglishUpdate/FeatureServer/5; https://services.arcgis.com/BnY3izA2Kwu6jVHq/arcgis/rest/services/AccessingHealthyFoodsEnglishUpdate/FeatureServer/2; https://services.arcgis.com/BnY3izA2Kwu6jVHq/arcgis/rest/services/AccessingHealthyFoodsEnglishUpdate/FeatureServer/6; https://services.arcgis.com/BnY3izA2Kwu6jVHq/arcgis/rest/services/AccessingHealthyFoodsEnglishUpdate/FeatureServer/19; https://services.arcgis.com/BnY3izA2Kwu6jVHq/arcgis/rest/services/Resource_Directory_Locations_Group_Layer/FeatureServer/10; https://services.arcgis.com/BnY3izA2Kwu6jVHq/arcgis/rest/services/Community_Centers_Middlesex_County_7_2_24/FeatureServer/0; https://services.arcgis.com/BnY3izA2Kwu6jVHq/arcgis/rest/services/ParkLocatorTESTING/FeatureServer/1; https://services.arcgis.com/BnY3izA2Kwu6jVHq/arcgis/rest/services/Municipal_Halls/FeatureServer/0",
+      "vintage": "Middlesex County Division of GIS open data (layers edited 2024-2026)",
+      "rows": 581,
+      "portal": "https://middlesex-county-gis-open-data-portal-middlesexcounty.hub.arcgis.com",
+      "counts": {
+        "grocery_or_bodega": 189,
+        "food_pantry": 101,
+        "supermarket": 74,
+        "county_park": 58,
+        "farm_market": 46,
+        "library": 33,
+        "senior_center": 28,
+        "municipal_hall": 25,
+        "community_center": 19,
+        "senior_meal_site": 8
+      }
+    },
     "municipalities.geojson": {
       "source": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Places_CouSub_ConCity_SubMCD/MapServer/1",
       "vintage": "TIGERweb county subdivisions",
       "rows": 80
+    },
+    "ride_shuttle_routes.geojson": {
+      "source": "https://services.arcgis.com/BnY3izA2Kwu6jVHq/arcgis/rest/services/RIDE_MCAT_Shuttle_Routes_and_Stops/FeatureServer (layers 2-4)",
+      "vintage": "RIDE shuttle route lines, Middlesex County Division of GIS (Sept 2024)",
+      "rows": 4
+    },
+    "ride_shuttle_stops.csv": {
+      "source": "https://services.arcgis.com/BnY3izA2Kwu6jVHq/arcgis/rest/services/RIDE_MCAT_Shuttle_Routes_and_Stops/FeatureServer (layers 0-1); timetables: https://www.arcgis.com/sharing/rest/content/items/94837887b59b474188cdf170c001a6ad/data, https://www.arcgis.com/sharing/rest/content/items/c5b676eb5e2c4f90911c9a87bfe4b07a/data",
+      "vintage": "RIDE (formerly MCAT) community shuttle, Middlesex County Division of GIS, schedules Sept 2024",
+      "rows": 18,
+      "portal": "https://middlesex-county-gis-open-data-portal-middlesexcounty.hub.arcgis.com"
     },
     "transit_stops.csv": {
       "source": "https://files.mobilitydatabase.org/mdb-508/latest.zip; https://files.mobilitydatabase.org/mdb-509/latest.zip; https://files.mobilitydatabase.org/mdb-3696/latest.zip",

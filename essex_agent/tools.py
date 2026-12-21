@@ -13,9 +13,9 @@ import numpy as np
 import pandas as pd
 
 from essex_agent import places
-from essex_agent.config import COUNTIES, SCOPE_NAME
+from essex_agent.config import COUNTIES, MUNICIPALITY_COUNTY, SCOPE_NAME
 from essex_agent.data import store
-from essex_agent.geo import haversine_miles
+from essex_agent.geo import distance_to_lines_miles, haversine_miles
 
 Z90 = 1.645  # ACS margins of error are published at 90% confidence
 
@@ -681,6 +681,310 @@ def walkability(place: str | None = None, location: str | None = None, radius_mi
                       map={"center": [la, lo], "radius_mi": r, "label": desc})
 
 
+# ---------------------------------------------------------------------------
+# Middlesex County open GIS data: RIDE community shuttle and community facilities
+# ---------------------------------------------------------------------------
+
+RIDE_ROUTES = {"M1": "M1 (New Brunswick Train Station - Jamesburg / Exit 8A)",
+               "M7": "M7 (South Amboy Rail Station - Old Bridge - Brunswick Square Mall)"}
+RIDE_FACTS = ("RIDE shuttles run on weekdays only, need no reservation and are open to everyone; the suggested fare is "
+              "$1 ($0.50 for seniors and people with disabilities). A shuttle can leave its route by up to 3/4 mile to "
+              "pick you up if you call 1-800-221-3520 24 hours ahead.")
+RIDE_CAVEAT = ("Stops and route lines from the Middlesex County Division of GIS (RIDE Shuttle Routes and Stops layer); "
+               "times are transcribed from the county's September 2024 PDF schedules and are approximate. RIDE also "
+               "runs a reservation-only service for seniors and people with disabilities that has no fixed route; "
+               "it is not modelled here.")
+FAC_KINDS = {
+    "library": ("public libraries", ["librar"]),
+    "food_pantry": ("food pantries", ["pantr", "food bank", "soup kitchen", "emergency food"]),
+    "supermarket": ("supermarkets", ["supermarket"]),
+    "grocery_or_bodega": ("grocery stores and bodegas", ["grocer", "bodega", "corner store"]),
+    "farm_market": ("farm markets and farmers markets", ["farm", "produce"]),
+    "senior_meal_site": ("senior congregate meal sites", ["meal"]),
+    "senior_center": ("senior centers and municipal offices on aging", ["senior cent", "office on aging", "seniors cent"]),
+    "community_center": ("community centers", ["community cent"]),
+    "county_park": ("Middlesex County parks and open space", ["park", "open space", "greenway", "golf"]),
+    "municipal_hall": ("municipal halls (town halls)", ["town hall", "municipal hall", "borough hall", "city hall",
+                                                         "municipal building"]),
+}
+FAC_CAVEAT = ("Locations from the Middlesex County open data portal (Division of GIS), which covers Middlesex County "
+              "only. These are the county's own lists (for example its Accessing Healthy Foods map), so they can miss "
+              "sites or include closed ones. Distances are straight-line, not walking routes.")
+NOT_MIDDLESEX = ("is outside the covered area for this dataset: the county GIS layers (RIDE shuttle, libraries, food "
+                 "pantries and other facilities) come from Middlesex County's open data portal and cover only "
+                 "Middlesex County.")
+
+
+def _ride_route_arg(route: str | None) -> list[str]:
+    if route is None or str(route).strip().lower() in ("", "all", "any", "both", "none"):
+        return list(RIDE_ROUTES)
+    import re as _re
+    m = _re.fullmatch(r"(?:route\s*)?m?\s*-?\s*([17])(?:\s*route|\s*shuttle)?", str(route).strip().lower())
+    if not m:
+        raise ToolError(f"RIDE runs two shuttle routes, M1 and M7; {route!r} is not one of them.")
+    return [f"M{m.group(1)}"]
+
+
+def _ride_lines(routes: list[str]) -> list[list]:
+    return [f["geometry"]["coordinates"] for f in store.ride_routes()["features"] if f["properties"]["route"] in routes]
+
+
+def _ride_map(routes: list[str], stops: pd.DataFrame, munis: list[str] | None = None) -> dict:
+    return {"lines": [{"coords": [[y, x] for x, y in line], "label": f"RIDE {r}"}
+                      for r in routes for line in _ride_lines([r])],
+            "points": [{"lat": r.lat, "lon": r.lon, "stop_name": f"{r.stop_name} (RIDE {r.route})", "mode": "shuttle"}
+                       for r in stops.itertuples()],
+            "munis": munis or []}
+
+
+def _stop_line(r) -> str:
+    return (f"{r.stop_name}, {r.municipality} (RIDE {r.route}; {int(r.weekday_stops)} weekday stops, "
+            f"{r.first_time} to {r.last_time})")
+
+
+def ride_shuttle(place: str | None = None, route: str | None = None, radius_mi: float | None = None,
+                 group: str = "all", distance_to: str = "route", stat: str = "count") -> ToolResult:
+    """Middlesex County's RIDE community shuttles (routes M1 and M7).
+
+    Without radius_mi: the stops in a town (value = number of stops), the stops of a route (value = number of stops)
+    or, with neither, a summary of both routes (value = 2 routes). With radius_mi: people (or seniors/children) living
+    within radius_mi of the route line (distance_to="route"; 0.75 mi is the area a shuttle will deviate to) or of its
+    stops (distance_to="stops"), optionally only in one town (stat="percent" gives the town's share).
+    """
+    routes = _ride_route_arg(route)
+    rs = store.ride_stops()
+    rs = rs[rs["route"].isin(routes)]
+    rlabel = " and ".join(RIDE_ROUTES[r] for r in routes)
+    county, name = None, None
+    if place:
+        county = _county_or_none(place)
+        name = f"{county} County" if county else _resolve_muni(place)
+    ds = ["ride_shuttle"]
+    if radius_mi is None:
+        if name and (county or MUNICIPALITY_COUNTY.get(name)) != "Middlesex":
+            return ToolResult(text=f"{name} has no RIDE shuttle stops: RIDE is Middlesex County's community shuttle, "
+                                   f"and its two routes (M1 and M7) run only within Middlesex County.",
+                              value=0, datasets=ds, steps=[f"Resolved place: {name}", "Checked the RIDE stop list"],
+                              uncertainty=RIDE_CAVEAT, map=_ride_map(routes, rs))
+        if name and not county:
+            here = rs[rs["municipality"] == name]
+            if here.empty:
+                la, lo = places.municipality_centroid(name)
+                d = haversine_miles(la, lo, rs["lat"].to_numpy(), rs["lon"].to_numpy())
+                near = rs.iloc[int(d.argmin())]
+                text = (f"{name} has no RIDE shuttle stop. The nearest is {_stop_line(near)}, about {d.min():.1f} miles "
+                        f"from the center of {name}. " + RIDE_FACTS)
+            else:
+                text = (f"{name} has {len(here)} RIDE shuttle stop{'s' if len(here) != 1 else ''}: "
+                        + "; ".join(_stop_line(r) for r in here.itertuples()) + ". " + RIDE_FACTS)
+            return ToolResult(text=text, value=len(here), datasets=ds, entities=sorted(here["route"].unique()),
+                              steps=[f"Resolved place: {name}", f"Selected RIDE stops of {rlabel} in {name}"],
+                              uncertainty=RIDE_CAVEAT, table=here.to_dict("records"), map=_ride_map(routes, here, [name]))
+        if route is not None and len(routes) == 1:
+            r = routes[0]
+            trips = int(rs["weekday_stops"].max())
+            first = rs.loc[rs["weekday_stops"] == trips, "first_time"]
+            text = (f"RIDE route {RIDE_ROUTES[r]} has {len(rs)} stops in {', '.join(dict.fromkeys(rs['municipality']))}: "
+                    + "; ".join(f"{s.stop_name} ({s.municipality})" for s in rs.itertuples())
+                    + f". It makes {trips} one-way weekday trips (about {trips // 2} each way), roughly between "
+                      f"{min(rs['first_time'], key=_to_min)} and {max(rs['last_time'], key=_to_min)}. " + RIDE_FACTS)
+            return ToolResult(text=text, value=len(rs), datasets=ds, entities=[r],
+                              steps=[f"Selected the stops of RIDE {r}", "Summarised the weekday timetable"],
+                              uncertainty=RIDE_CAVEAT, table=rs.to_dict("records"), map=_ride_map(routes, rs))
+        towns = sorted(rs["municipality"].unique())
+        text = (f"Middlesex County's RIDE community shuttle runs {len(routes)} fixed route{'s' if len(routes) > 1 else ''}: "
+                f"{rlabel}, with {len(rs)} stops in {len(towns)} towns ({', '.join(towns)}). " + RIDE_FACTS)
+        return ToolResult(text=text, value=len(routes), datasets=ds, entities=routes,
+                          steps=["Read the RIDE shuttle routes and stops (Middlesex County GIS)"],
+                          uncertainty=RIDE_CAVEAT, table=rs.to_dict("records"), map=_ride_map(routes, rs))
+    # ---- reach: residents near the route line or stops
+    if group not in GROUPS:
+        raise ToolError(f"group must be one of {list(GROUPS)}")
+    try:
+        r = float(radius_mi)
+    except (TypeError, ValueError):
+        raise ToolError("radius_mi must be a number of miles")
+    if not 0 < r <= 3:
+        raise ToolError("radius_mi must be between 0 and 3 miles")
+    if distance_to not in ("route", "stops"):
+        raise ToolError("distance_to must be 'route' or 'stops'")
+    b = store.blocks()
+    if name:
+        b = b[b["county"] == county] if county else b[b["municipality"] == name]
+    if distance_to == "route":
+        d = distance_to_lines_miles(b["lat"].to_numpy(), b["lon"].to_numpy(), _ride_lines(routes))
+        what = f"the {rlabel} route{'s' if len(routes) > 1 else ''}"
+    else:
+        slat, slon = rs["lat"].to_numpy(), rs["lon"].to_numpy()
+        d = np.full(len(b), np.inf)
+        blat, blon = b["lat"].to_numpy(), b["lon"].to_numpy()
+        for i in range(0, len(b), 2000):
+            d[i:i + 2000] = haversine_miles(blat[i:i + 2000, None], blon[i:i + 2000, None],
+                                            slat[None, :], slon[None, :]).min(axis=1)
+        what = f"a stop of {rlabel}"
+    col, glabel = GROUPS[group]
+    near = d <= r
+    val = float(b.loc[near, col].sum())
+    total = float(b[col].sum())
+    where = f" in {name}" if name else ""
+    text = f"About {val:,.0f} {glabel}{where} live within {r:g} mile{'s' if r != 1 else ''} of {what}"
+    if name:
+        pct = 100 * val / total if total else float("nan")
+        text += f", {pct:.1f}% of {name}'s {total:,.0f} {glabel}"
+    text += "."
+    if distance_to == "route" and abs(r - 0.75) < 1e-9:
+        text += (" That is the area a shuttle will detour to on request (up to 3/4 mile off route, with 24 hours' "
+                 "notice on 1-800-221-3520).")
+    value = round(100 * val / total, 2) if (name and stat == "percent" and total) else (
+        round(val) if group == "all" else round(val, 1))
+    unc = ("Straight-line distance from each 2020 census block's interior point to the "
+           + ("route line" if distance_to == "route" else "nearest stop") + ". " + RIDE_CAVEAT)
+    if group != "all":
+        unc = f"Modelled estimate: block populations times each tract's ACS share of {glabel}. " + unc
+    return ToolResult(text=text, value=value, unit="%" if (name and stat == "percent") else "",
+                      datasets=sorted({"ride_shuttle", "census_blocks_2020"} | ({"acs_tracts"} if group != "all" else set())),
+                      steps=[f"Selected the 2020 census blocks{where} ({len(b):,})",
+                             f"Measured the straight-line distance from each block to {what}",
+                             f"Summed {glabel} in the {int(near.sum())} blocks within {r:g} miles"],
+                      uncertainty=unc, table=[{"within": val, "total": total}],
+                      map=_ride_map(routes, rs, [name] if name and not county else []))
+
+
+def _to_min(t: str) -> int:
+    hm, ap = t.split()
+    h, m = map(int, hm.split(":"))
+    return (h % 12 + (12 if ap == "pm" else 0)) * 60 + m
+
+
+def _fac_kind(kind: str | None) -> str:
+    k = str(kind or "").strip().lower().replace("-", "_").replace(" ", "_")
+    if k in FAC_KINDS:
+        return k
+    if k.rstrip("s") in FAC_KINDS:
+        return k.rstrip("s")
+    words = str(kind or "").lower()
+    for key, (_, keys) in FAC_KINDS.items():
+        if any(w in words for w in keys):
+            return key
+    raise ToolError(f"Unknown facility kind {kind!r}. Options: {', '.join(FAC_KINDS)}")
+
+
+def _middlesex_check(name: str) -> None:
+    c = name[: -len(" County")] if name.endswith(" County") else MUNICIPALITY_COUNTY.get(name)
+    if c != "Middlesex":
+        raise ToolError(f"{name} {NOT_MIDDLESEX}")
+
+
+def _fac_line(r, dist: float | None = None) -> str:
+    return f"{r.name} ({r.address}" + (f", {dist:.2f} mi" if dist is not None else "") + ")"
+
+
+def middlesex_facilities(kind: str, place: str | None = None, location: str | None = None,
+                         radius_mi: float | None = None, group: str = "all",
+                         lat: float | None = None, lon: float | None = None) -> ToolResult:
+    """Community facilities in Middlesex County (libraries, food pantries, supermarkets, senior centers, parks...).
+
+    place only: count and list them in a Middlesex town or the county (value = count).
+    location (station, town center or lat/lon) + radius_mi: count those within the radius (value = count);
+    location without radius_mi: the nearest one (value = its name).
+    place + radius_mi: share of the place's residents (or seniors/children) within radius_mi of the nearest one
+    (value = percent).
+    """
+    k = _fac_kind(kind)
+    noun, _ = FAC_KINDS[k]
+    f = store.facilities()
+    f = f[f["kind"] == k]
+    ds = ["middlesex_facilities"]
+    if location or (lat is not None and lon is not None):
+        la, lo, desc, lds = _resolve_location(location, lat, lon)
+        bb = store.blocks()
+        j = int(haversine_miles(la, lo, bb["lat"].to_numpy(), bb["lon"].to_numpy()).argmin())
+        if bb["county"].iat[j] != "Middlesex":
+            raise ToolError(f"{desc} {NOT_MIDDLESEX}")
+        d = haversine_miles(la, lo, f["lat"].to_numpy(), f["lon"].to_numpy())
+        f = f.assign(dist=d).sort_values("dist")
+        if radius_mi is None:
+            n = next(f.itertuples())
+            text = (f"The nearest of the county's {noun} to {desc} is {_fac_line(n)} in {n.municipality}, about "
+                    f"{n.dist:.2f} miles away in a straight line. Next: "
+                    + "; ".join(_fac_line(r, r.dist) for r in f.iloc[1:4].itertuples()) + ".")
+            return ToolResult(text=text, value=n.name, entities=[n.name], datasets=sorted(set(ds + lds)),
+                              steps=[f"Located {desc} at {la:.5f}, {lo:.5f}",
+                                     f"Measured the distance to all {len(f)} {noun} in the county's layer",
+                                     "Sorted by distance"], uncertainty=FAC_CAVEAT,
+                              table=f.head(10).round(3).to_dict("records"),
+                              map={"center": [la, lo], "radius_mi": float(n.dist) + 0.05, "label": desc,
+                                   "points": [{"lat": r.lat, "lon": r.lon, "stop_name": r.name, "mode": k}
+                                              for r in f.head(10).itertuples()]})
+        r = float(radius_mi)
+        if not 0 < r <= 10:
+            raise ToolError("radius_mi must be between 0 and 10 miles")
+        inside = f[f["dist"] <= r]
+        text = (f"There {'is' if len(inside) == 1 else 'are'} {len(inside)} {noun} within {r:g} mile{'s' if r != 1 else ''}"
+                f" of {desc}" + (": " + "; ".join(_fac_line(x, x.dist) for x in inside.head(12).itertuples())
+                                 if len(inside) else "") + ".")
+        if not len(inside):
+            n = next(f.itertuples())
+            text += f" The nearest is {_fac_line(n, n.dist)}."
+        return ToolResult(text=text, value=len(inside), datasets=sorted(set(ds + lds)),
+                          steps=[f"Located {desc} at {la:.5f}, {lo:.5f}",
+                                 f"Kept the {noun} within {r:g} miles (straight line)"], uncertainty=FAC_CAVEAT,
+                          table=inside.round(3).to_dict("records"),
+                          map={"center": [la, lo], "radius_mi": r, "label": desc,
+                               "points": [{"lat": x.lat, "lon": x.lon, "stop_name": x.name, "mode": k}
+                                          for x in inside.itertuples()]})
+    if not place:
+        place = "Middlesex County"
+    county = _county_or_none(place)
+    name = f"{county} County" if county else _resolve_muni(place)
+    _middlesex_check(name)
+    pts = [{"lat": x.lat, "lon": x.lon, "stop_name": x.name, "mode": k} for x in f.itertuples()]
+    if radius_mi is None:
+        here = f if county else f[f["municipality"] == name]
+        if county:
+            by = here.groupby("municipality").size().sort_values(ascending=False)
+            text = (f"The Middlesex County open data portal lists {len(here)} {noun} in the county. Most: "
+                    + ", ".join(f"{t} {n}" for t, n in by.head(5).items()) + ".")
+            ents = list(by.index[:1])
+        else:
+            text = (f"{name} has {len(here)} {noun} in the county's open data"
+                    + (": " + "; ".join(_fac_line(x) for x in here.head(15).itertuples()) if len(here) else "") + ".")
+            ents = here["name"].tolist()
+        return ToolResult(text=text, value=len(here), entities=ents, datasets=ds,
+                          steps=[f"Resolved place: {name}", f"Counted {noun} located inside {name}"],
+                          uncertainty=FAC_CAVEAT, table=here.drop(columns=["county"]).to_dict("records"),
+                          map={"munis": [] if county else [name],
+                               "points": pts if county else [p for p, m in zip(pts, f["municipality"]) if m == name]})
+    if group not in GROUPS:
+        raise ToolError(f"group must be one of {list(GROUPS)}")
+    r = float(radius_mi)
+    if not 0 < r <= 5:
+        raise ToolError("radius_mi must be between 0 and 5 miles")
+    b = store.blocks()
+    b = b[b["county"] == county] if county else b[b["municipality"] == name]
+    flat, flon = f["lat"].to_numpy(), f["lon"].to_numpy()
+    near = np.zeros(len(b), dtype=bool)
+    blat, blon = b["lat"].to_numpy(), b["lon"].to_numpy()
+    for i in range(0, len(b), 1000):
+        near[i:i + 1000] = (haversine_miles(blat[i:i + 1000, None], blon[i:i + 1000, None],
+                                            flat[None, :], flon[None, :]) <= r).any(axis=1)
+    col, glabel = GROUPS[group]
+    covered, total = float(b.loc[near, col].sum()), float(b[col].sum())
+    pct = 100 * covered / total if total else float("nan")
+    text = (f"About {pct:.1f}% of {name}'s {glabel} ({covered:,.0f} of {total:,.0f}) live within {r:g} mile"
+            f"{'s' if r != 1 else ''} of one of the county's {noun}.")
+    unc = "Straight-line distance from 2020 census block interior points. " + FAC_CAVEAT
+    if group != "all":
+        unc = f"Age group counts are modelled from tract ACS shares. " + unc
+    return ToolResult(text=text, value=round(pct, 2), unit="%",
+                      datasets=sorted({"middlesex_facilities", "census_blocks_2020"} | ({"acs_tracts"} if group != "all" else set())),
+                      steps=[f"Selected the 2020 census blocks in {name}",
+                             f"Found blocks within {r:g} mi (straight line) of any of {len(f)} {noun}",
+                             f"Divided covered {glabel} by total"], uncertainty=unc,
+                      table=[{"covered": covered, "total": total}],
+                      map={"munis": [] if county else [name], "points": pts})
+
+
 DATAFRAMES = {
     "acs_tracts": lambda: _with_pcts(store.acs("tract")),
     "acs_municipalities": lambda: _with_pcts(store.acs("municipality")),
@@ -764,11 +1068,14 @@ TOOLS = {
     "transit_coverage": transit_coverage,
     "dataframe_query": dataframe_query,
     "walkability": walkability,
+    "ride_shuttle": ride_shuttle,
+    "middlesex_facilities": middlesex_facilities,
 }
 TOOL_CATEGORY = {
     "acs_lookup": "lookup", "decennial_lookup": "lookup", "rank_municipalities": "comparison",
     "compare_places": "comparison", "population_near": "spatial", "transit_stops": "spatial",
     "transit_coverage": "spatial", "dataframe_query": "comparison", "walkability": "spatial",
+    "ride_shuttle": "spatial", "middlesex_facilities": "spatial",
 }
 
 

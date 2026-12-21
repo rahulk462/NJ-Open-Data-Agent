@@ -1,20 +1,13 @@
-[02:20:34] == step boundaries
-[02:20:36]   wrote municipalities.geojson: 80 features from TIGERweb/Places_CouSub_ConCity_SubMCD
-[02:20:36] == step gazetteer
-[02:20:36]   wrote gazetteer_municipalities.csv: 80 rows
-[02:20:36]   wrote gazetteer_tracts.csv: 706 rows
-[02:20:36] == step decennial
-[02:20:37]   decennial via API failed (Expecting value: line 1 column 1 (char 0)); using TIGERweb Census2010/Census2020 POP100
-[02:20:41]   wrote decennial_municipalities.csv: 80 rows
-[02:20:41] == step blocks
-[02:20:54]   wrote blocks_2020.csv: 29635 blocks, pop 3027089
-[02:20:54] == step gtfs
-[02:20:54]   GTFS bus: trying https://files.mobilitydatabase.org/mdb-508/latest.zip
-[02:20:58]   GTFS bus: 6271 stops in the covered counties
-[02:20:58]   GTFS rail: trying https://files.mobilitydatabase.org/mdb-509/latest.zip
-[02:20:58]   GTFS rail: 91 stops in the covered counties
-[02:20:58]   GTFS path: trying https://files.mobilitydatabase.org/mdb-3696/latest.zip
-[02:20:59]   GTFS path: 16 stops in the covered counties
-[02:20:59]   wrote transit_stops.csv: 6378 stops
-[14:24:00] == step walkability
-[14:24:07]   wrote walkability_blockgroups.csv: 2056 block groups; 18 blocks matched to the nearest one
+[15:40:18] == step middlesex
+[15:40:21]   library: 33 features from Middlesex_County_Libraries/FeatureServer/0
+[15:40:21]   food_pantry: 101 features from AccessingHealthyFoodsEnglishUpdate/FeatureServer/7
+[15:40:22]   supermarket: 74 features from AccessingHealthyFoodsEnglishUpdate/FeatureServer/5
+[15:40:22]   grocery_or_bodega: 189 features from AccessingHealthyFoodsEnglishUpdate/FeatureServer/2
+[15:40:23]   farm_market: 46 features from AccessingHealthyFoodsEnglishUpdate/FeatureServer/6
+[15:40:23]   senior_meal_site: 8 features from AccessingHealthyFoodsEnglishUpdate/FeatureServer/19
+[15:40:23]   senior_center: 28 features from Resource_Directory_Locations_Group_Layer/FeatureServer/10
+[15:40:24]   community_center: 19 features from Community_Centers_Middlesex_County_7_2_24/FeatureServer/0
+[15:40:24]   county_park: 58 features from ParkLocatorTESTING/FeatureServer/1
+[15:40:25]   municipal_hall: 25 features from Municipal_Halls/FeatureServer/0
+[15:40:25]   dropped 0 facilities outside Middlesex County
+[15:40:25]   wrote ride_shuttle_stops.csv (18), ride_shuttle_routes.geojson (4 lines), middlesex_facilities.csv (581)
